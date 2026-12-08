@@ -1,6 +1,6 @@
 // Saves Flag Quest on the device so it plays with no internet.
 // Bump VERSION whenever the game changes so the iPad picks up the new copy.
-const VERSION = 'flagquest-v1';
+const VERSION = 'flagquest-v2';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
