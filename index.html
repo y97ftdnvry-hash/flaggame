@@ -153,15 +153,14 @@ button{font-family:inherit;color:inherit;border:0;cursor:pointer;touch-action:ma
 .pole{position:absolute;left:30%;bottom:22%;top:9%;width:14px;margin-left:-7px;border-radius:7px;background:linear-gradient(90deg,#9aa3ad,#e6ebf0 45%,#8a939c)}
 .pole:before{content:"";position:absolute;top:-22px;left:50%;width:30px;height:30px;margin-left:-15px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3b0,#d4a017)}
 .pole-base{position:absolute;left:30%;bottom:19%;width:90px;height:26px;margin-left:-45px;border-radius:8px 8px 2px 2px;background:#8a939c}
-.myflag{position:absolute;left:30%;margin-left:7px;width:min(340px,42vw);aspect-ratio:3/2;transform-origin:left center;bottom:22%;transition:bottom 3.2s cubic-bezier(.35,.05,.25,1)}
-.myflag img{width:100%;height:100%;display:block;border-radius:2px 6px 6px 2px;box-shadow:0 8px 18px rgba(0,0,0,.2);animation:wave 1.6s ease-in-out infinite}
-@keyframes wave{0%,100%{transform:skewY(0deg) scaleX(1)}25%{transform:skewY(-2.5deg) scaleX(.98)}75%{transform:skewY(2deg) scaleX(1)}}
+.myflag{position:absolute;left:30%;margin-left:7px;width:min(340px,42vw);aspect-ratio:3/2;bottom:22%;will-change:transform;transform:translate3d(0,0,0)}
+.myflag canvas{position:absolute;left:0;display:block}
 .compare{position:absolute;left:0;right:0;bottom:3%;display:flex;flex-direction:column;align-items:center;gap:14px;opacity:0;transform:translateY(30px);transition:all .5s ease;pointer-events:none}
 .compare.on{opacity:1;transform:none;pointer-events:auto}
 .cards{display:flex;gap:18px;justify-content:center}
 .ccard{background:#fff;border-radius:22px;padding:12px 12px 10px;box-shadow:0 8px 0 rgba(0,0,0,.12);text-align:center;font-weight:900;font-size:20px}
 .ccard img{display:block;height:min(20vh,170px);border-radius:8px;margin-bottom:8px;box-shadow:0 0 0 2px rgba(29,43,92,.12)}
-.cheer{position:absolute;top:12%;left:0;right:0;text-align:center;font-size:clamp(40px,7vw,68px);font-weight:900;color:#fff;text-shadow:0 4px 0 rgba(29,43,92,.35);opacity:0;transition:opacity .5s}
+.cheer{position:absolute;top:41%;left:0;right:0;text-align:center;font-size:clamp(40px,7vw,68px);font-weight:900;color:#fff;text-shadow:0 4px 0 rgba(29,43,92,.35);opacity:0;transition:opacity .5s}
 .cheer.on{opacity:1}
 
 .shake{animation:shake .4s}
@@ -323,7 +322,7 @@ button{font-family:inherit;color:inherit;border:0;cursor:pointer;touch-action:ma
   <div class="cheer" id="cheer">Up it goes!</div>
   <div class="pole-area">
     <div class="pole"></div><div class="pole-base"></div>
-    <div class="myflag" id="myflag"><img id="myflagImg" alt="Your flag"></div>
+    <div class="myflag" id="myflag"><canvas id="myflagCv" aria-label="Your flag"></canvas></div>
   </div>
   <div class="compare" id="compare">
     <div class="cards">
@@ -404,7 +403,7 @@ function runTimer(el, ms, onEnd, onTick){
 
 let pending = [];
 const later = (fn, ms) => { const t = setTimeout(fn, ms); pending.push(t); return t; };
-function clearAll(){ pending.forEach(clearTimeout); pending = []; if (activeTimer) activeTimer.stop(); activeTimer = null; if (revealTick) { clearInterval(revealTick); revealTick = null; } }
+function clearAll(){ if (typeof stopPole === 'function' && !$('pole').classList.contains('on')) stopPole(); pending.forEach(clearTimeout); pending = []; if (activeTimer) activeTimer.stop(); activeTimer = null; if (revealTick) { clearInterval(revealTick); revealTick = null; } }
 let activeTimer = null;
 
 /* navigation */
@@ -752,22 +751,62 @@ function buildStart(){ show('build'); B.set = mode; buildPick(); }
 $('bSkip').onclick = buildPick;
 $('bDone').onclick = () => {
   const url = cvs.toDataURL('image/png');
-  $('myflagImg').src = url; $('cmpMine').src = url;
+  $('cmpMine').src = url;
   $('cmpReal').src = flagURL(B.set, B.code); $('cmpName').textContent = nameOf(B.set, B.code);
-  raise();
+  poleFlag.img.onload = raise; poleFlag.img.src = url;
 };
+/* Flag raising: one smooth animation loop. The flag glides up with an ease-in-out
+   (GPU-friendly transform, no layout work) while the drawing is redrawn each frame
+   as thin vertical strips on a sine wave, so it ripples like cloth: still at the pole,
+   loosest at the free end, with soft light and shadow on each fold. */
+var poleFlag = { raf: 0, img: new Image() };
+function stopPole(){ if (poleFlag.raf) cancelAnimationFrame(poleFlag.raf); poleFlag.raf = 0; }
 function raise(){
-  const f = $('myflag'); $('compare').classList.remove('on'); $('cheer').classList.remove('on');
+  stopPole(); clearAll();
+  const f = $('myflag'), cvp = $('myflagCv'), pole = document.querySelector('.pole');
+  $('compare').classList.remove('on'); $('cheer').classList.remove('on');
   $('pole').classList.add('on');
-  f.style.transition = 'none'; f.style.bottom = '22%'; void f.offsetWidth; f.style.transition = '';
-  [392,440,494,523,587,659,698,784].forEach((n,i) => tone(n,.34,'sine',.06,i*.38));
-  later(() => { f.style.bottom = 'calc(91% - min(340px,42vw)*2/3)'; }, 120);
-  later(() => { $('cheer').classList.add('on'); sfx.win(); }, 3300);
-  later(() => $('compare').classList.add('on'), 3900);
+  f.style.transform = 'translate3d(0,0,0)';
+  requestAnimationFrame(() => {
+    const fr = f.getBoundingClientRect(), pr = pole.getBoundingClientRect();
+    const travel = Math.max(0, fr.top - pr.top - 4);
+    const W = fr.width, H = fr.height, pad = Math.round(H * 0.09);
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    cvp.width = Math.round(W * dpr); cvp.height = Math.round((H + pad*2) * dpr);
+    cvp.style.width = W + 'px'; cvp.style.height = (H + pad*2) + 'px'; cvp.style.top = (-pad) + 'px';
+    const c = cvp.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.imageSmoothingQuality = 'high';
+    const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const img = poleFlag.img, iw = img.naturalWidth, ih = img.naturalHeight;
+    const N = 60, DUR = reduce ? 600 : 3400, t0 = performance.now();
+    const ease = p => p < .5 ? 4*p*p*p : 1 - Math.pow(-2*p + 2, 3) / 2;
+    function frame(now){
+      const t = (now - t0) / 1000, p = Math.min(1, (now - t0) / DUR);
+      f.style.transform = `translate3d(0,${(-travel * ease(p)).toFixed(2)}px,0)`;
+      c.clearRect(0, 0, W, H + pad*2);
+      // a stronger breeze while rising, a gentle one once it's at the top
+      const amp = reduce ? 0 : pad * (p < 1 ? 0.9 : 0.6 + 0.15*Math.sin(t*0.7));
+      for (let i = 0; i < N; i++){
+        const x0 = Math.floor(i * W / N), x1 = Math.floor((i + 1) * W / N), k = x0 / W;
+        const ph = t * 4.2 - k * 6.5;
+        const dy = Math.sin(ph) * amp * k;
+        c.drawImage(img, i * iw / N, 0, iw / N, ih, x0, pad + dy, (x1 - x0) + 1, H);
+        const shade = reduce ? 0 : Math.cos(ph) * 0.12 * k;
+        if (Math.abs(shade) > 0.005){
+          c.fillStyle = shade > 0 ? `rgba(255,255,255,${shade.toFixed(3)})` : `rgba(0,0,0,${(-shade).toFixed(3)})`;
+          c.fillRect(x0, pad + dy, x1 - x0, H);
+        }
+      }
+      poleFlag.raf = requestAnimationFrame(frame);
+    }
+    poleFlag.raf = requestAnimationFrame(frame);
+  });
+  [392,440,494,523,587,659,698,784].forEach((n,i) => tone(n,.34,'sine',.06,i*.4));
+  later(() => { $('cheer').classList.add('on'); sfx.win(); }, 3500);
+  later(() => $('compare').classList.add('on'), 4100);
 }
 $('pAgain').onclick = raise;
-$('pKeep').onclick = () => { clearAll(); $('pole').classList.remove('on'); };
-$('pNext').onclick = () => { clearAll(); $('pole').classList.remove('on'); buildPick(); };
+$('pKeep').onclick = () => { clearAll(); stopPole(); $('pole').classList.remove('on'); };
+$('pNext').onclick = () => { clearAll(); stopPole(); $('pole').classList.remove('on'); buildPick(); };
 
 /* ---------- how-to-play pop-up (big X closes it and starts the game) ---------- */
 const HELP = {
