@@ -507,33 +507,48 @@ button{font-family:inherit;color:inherit;border:0;cursor:pointer;touch-action:ma
         <g stroke="rgba(255,250,235,.85)" stroke-width="3" stroke-linecap="round" id="fuTicks"></g></svg></div>
       <div class="fuHint" id="fuHint">Tap Spin, or swipe the scissors yourself</div>
       <div id="fuSeats"></div>
-      <svg class="fuScSh" id="fuScSh" viewBox="0 0 600 260" aria-hidden="true"><use href="#fuScissorShape" fill="#1a1208"/></svg>
+      <svg class="fuScSh" id="fuScSh" viewBox="0 0 600 260" aria-hidden="true"><g fill="#1a1208"><use href="#fuScBlades"/><use href="#fuScHandles"/></g></svg>
+      <svg class="fuSc fuScEdge" id="fuScEdge" viewBox="0 0 600 260" aria-hidden="true"><use href="#fuScBlades" fill="#77818C"/><use href="#fuScHandles" fill="#B4472A"/></svg>
       <svg class="fuSc" id="fuSc" viewBox="0 0 600 260" aria-hidden="true">
         <defs>
-          <linearGradient id="fuMetal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBFCFD"/><stop offset=".45" stop-color="#D3DAE1"/><stop offset=".55" stop-color="#A9B4BF"/><stop offset="1" stop-color="#E6EBEF"/></linearGradient>
-          <linearGradient id="fuHandle" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7956F"/><stop offset="1" stop-color="#E0603D"/></linearGradient>
-          <radialGradient id="fuScrew" cx=".4" cy=".35"><stop offset="0" stop-color="#FFF0B8"/><stop offset="1" stop-color="#C9952A"/></radialGradient>
-          <g id="fuScissorShape">
-            <path d="M318 118 C410 110 520 116 596 128 C522 133 420 138 318 141 Z"/>
-            <path d="M318 121 C420 127 522 129 590 131 C520 140 420 148 318 147 Z"/>
-            <path fill-rule="evenodd" d="M80 88 a108 52 0 1 0 216 0 a108 52 0 1 0 -216 0 Z M112 88 a76 30 0 1 0 152 0 a76 30 0 1 0 -152 0 Z" transform="rotate(-9 188 88)"/>
-            <path fill-rule="evenodd" d="M90 176 a110 54 0 1 0 220 0 a110 54 0 1 0 -220 0 Z M122 176 a78 32 0 1 0 156 0 a78 32 0 1 0 -156 0 Z" transform="rotate(9 200 176)"/>
-            <path d="M268 92 L336 118 L332 146 L272 168 Z"/>
+          <linearGradient id="fuMetalA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".35" stop-color="#E4E9EE"/><stop offset=".62" stop-color="#B7C1CB"/><stop offset="1" stop-color="#D9DFE5"/></linearGradient>
+          <linearGradient id="fuMetalB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C9D1D9"/><stop offset=".5" stop-color="#9AA6B2"/><stop offset="1" stop-color="#C3CBD3"/></linearGradient>
+          <linearGradient id="fuPlastic" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFA683"/><stop offset=".45" stop-color="#F47D56"/><stop offset="1" stop-color="#D65B35"/></linearGradient>
+          <radialGradient id="fuScrew" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#FFF4C6"/><stop offset=".55" stop-color="#E2B54F"/><stop offset="1" stop-color="#A97A1E"/></radialGradient>
+          <g id="fuScBlades">
+            <path d="M318 125 L556 129 Q584 131 594 134 Q584 138 556 140 L318 148 Z"/>
+            <path d="M318 113 L552 122 Q584 127 599 131 Q582 134 552 135 L318 140 Z"/>
+          </g>
+          <g id="fuScHandles">
+            <path fill-rule="evenodd" d="M114 100 a98 50 0 1 0 196 0 a98 50 0 1 0 -196 0 Z M146 100 a66 26 0 1 0 132 0 a66 26 0 1 0 -132 0 Z" transform="rotate(-8 212 100)"/>
+            <path fill-rule="evenodd" d="M98 170 a104 54 0 1 0 208 0 a104 54 0 1 0 -208 0 Z M132 170 a70 29 0 1 0 140 0 a70 29 0 1 0 -140 0 Z" transform="rotate(7 202 170)"/>
+            <path d="M282 96 C298 104 312 112 330 117 L332 133 C310 130 292 124 276 118 Z"/>
+            <path d="M286 162 C302 154 314 146 330 139 L332 151 C316 160 302 172 290 184 Z"/>
           </g>
         </defs>
-        <path d="M318 121 C420 127 522 129 590 131 C520 140 420 148 318 147 Z" fill="url(#fuMetal)" stroke="#8D99A6" stroke-width="1.5"/>
-        <path d="M318 118 C410 110 520 116 596 128 C522 133 420 138 318 141 Z" fill="url(#fuMetal)" stroke="#8D99A6" stroke-width="1.5"/>
-        <path d="M330 120 L560 126" stroke="#fff" stroke-width="2" opacity=".8"/>
-        <g fill="url(#fuHandle)" stroke="#C04F30" stroke-width="2">
-          <path fill-rule="evenodd" d="M90 176 a110 54 0 1 0 220 0 a110 54 0 1 0 -220 0 Z M122 176 a78 32 0 1 0 156 0 a78 32 0 1 0 -156 0 Z" transform="rotate(9 200 176)"/>
-          <path d="M282 150 L334 138 L334 150 L292 170 Z"/>
-          <path fill-rule="evenodd" d="M80 88 a108 52 0 1 0 216 0 a108 52 0 1 0 -216 0 Z M112 88 a76 30 0 1 0 152 0 a76 30 0 1 0 -152 0 Z" transform="rotate(-9 188 88)"/>
-          <path d="M280 108 L334 120 L334 132 L288 122 Z"/>
+        <!-- blades: lower one peeks out beneath the upper one -->
+        <path d="M318 125 L556 129 Q584 131 594 134 Q584 138 556 140 L318 148 Z" fill="url(#fuMetalB)" stroke="#7E8995" stroke-width="1.4"/>
+        <path d="M318 113 L552 122 Q584 127 599 131 Q582 134 552 135 L318 140 Z" fill="url(#fuMetalA)" stroke="#8792A0" stroke-width="1.4"/>
+        <path d="M326 117 L552 124.5 Q578 128 592 130.5 L552 128.5 L326 124 Z" fill="#fff" opacity=".85"/>
+        <path d="M326 136 L552 133" stroke="#7E8995" stroke-width="1.2" opacity=".7"/>
+        <!-- handles: glossy moulded plastic loops -->
+        <g stroke="#C2502F" stroke-width="2">
+          <path fill="url(#fuPlastic)" fill-rule="evenodd" d="M98 170 a104 54 0 1 0 208 0 a104 54 0 1 0 -208 0 Z M132 170 a70 29 0 1 0 140 0 a70 29 0 1 0 -140 0 Z" transform="rotate(7 202 170)"/>
+          <path fill="url(#fuPlastic)" d="M286 162 C302 154 314 146 330 139 L332 151 C316 160 302 172 290 184 Z"/>
+          <path fill="url(#fuPlastic)" fill-rule="evenodd" d="M114 100 a98 50 0 1 0 196 0 a98 50 0 1 0 -196 0 Z M146 100 a66 26 0 1 0 132 0 a66 26 0 1 0 -132 0 Z" transform="rotate(-8 212 100)"/>
+          <path fill="url(#fuPlastic)" d="M282 96 C298 104 312 112 330 117 L332 133 C310 130 292 124 276 118 Z"/>
         </g>
-        <path d="M120 64 Q180 44 250 58" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".5" transform="rotate(-9 188 88)"/>
-        <path d="M130 150 Q190 132 262 146" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".45" transform="rotate(9 200 176)"/>
-        <ellipse cx="330" cy="131" rx="17" ry="13" fill="url(#fuScrew)" stroke="#9C7420" stroke-width="2"/>
-        <path d="M321 131 L339 131" stroke="#9C7420" stroke-width="2.5" stroke-linecap="round"/>
+        <!-- inner walls of the finger holes, and the shine along the tops -->
+        <ellipse cx="212" cy="100" rx="66" ry="26" fill="none" stroke="#B9472A" stroke-width="5" transform="rotate(-8 212 100)" opacity=".7"/>
+        <ellipse cx="202" cy="170" rx="70" ry="29" fill="none" stroke="#B9472A" stroke-width="5" transform="rotate(7 202 170)" opacity=".7"/>
+        <path d="M128 92 Q160 56 226 54 Q276 56 300 80" fill="none" stroke="#FFE2D4" stroke-width="7" stroke-linecap="round" opacity=".75" transform="rotate(-8 212 100)"/>
+        <path d="M112 160 Q144 124 210 122 Q266 124 294 148" fill="none" stroke="#FFE2D4" stroke-width="7" stroke-linecap="round" opacity=".6" transform="rotate(7 202 170)"/>
+        <path d="M170 116 Q212 130 262 118" fill="none" stroke="#FFD0BC" stroke-width="3.5" stroke-linecap="round" opacity=".55" transform="rotate(-8 212 100)"/>
+        <path d="M160 187 Q204 202 254 190" fill="none" stroke="#FFD0BC" stroke-width="3.5" stroke-linecap="round" opacity=".5" transform="rotate(7 202 170)"/>
+        <!-- pivot screw -->
+        <ellipse cx="330" cy="131" rx="18" ry="15" fill="#8C6418"/>
+        <ellipse cx="330" cy="129.5" rx="17" ry="13.5" fill="url(#fuScrew)" stroke="#9C7420" stroke-width="1.5"/>
+        <path d="M320 131 L340 128" stroke="#8C6418" stroke-width="3" stroke-linecap="round"/>
       </svg>
       <div id="fuTags"></div>
       <div class="fuPill" id="fuPill">Merge 1 of 16</div>
@@ -1184,44 +1199,63 @@ const fuMood = (root, mood) => root && root.querySelectorAll('.face').forEach(f 
 const FUW = 600, FUH = 450;
 function fuLoad(src){ return new Promise(r => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(im); im.src = src; }); }
 async function fuMerge(set, base, fill){
+  // The tip flag gives the design; every colour in it is swapped for a colour of the other flag,
+  // biggest area for biggest area, so the result reads as one flag rather than two stacked up.
   const [ia, ib] = await Promise.all([fuLoad(flagURL(set, base)), fuLoad(flagURL(set, fill))]);
   const mk = () => { const c = document.createElement('canvas'); c.width = FUW; c.height = FUH; return c; };
   const ca = mk(), cb = mk(), out = mk();
-  [[ca, ia], [cb, ib]].forEach(([c, im]) => { const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, FUW, FUH); g.drawImage(im, 0, 0, FUW, FUH); }); // see-through areas (Nepal) count as white
-  const A = ca.getContext('2d').getImageData(0, 0, FUW, FUH), Bd = cb.getContext('2d').getImageData(0, 0, FUW, FUH).data;
-  const N = FUW * FUH, d = A.data, pal = [], lab = new Uint8Array(N);
-  for (let i = 0; i < N; i++){             // group the base flag's pixels into its colours
-    const r = d[i*4], g = d[i*4+1], b = d[i*4+2]; let best = 0, bd = 1e9;
-    for (let k = 0; k < pal.length; k++){ const p = pal[k], dd = (p[0]-r)*(p[0]-r) + (p[1]-g)*(p[1]-g) + (p[2]-b)*(p[2]-b); if (dd < bd){ bd = dd; best = k; } }
-    if (bd > 1600 && pal.length < 250){ pal.push([r, g, b]); best = pal.length - 1; }
-    lab[i] = best;
-  }
-  const comp = new Int32Array(N).fill(-1), size = [], col = [], st = new Int32Array(N);
-  for (let i = 0; i < N; i++){             // find each solid patch of colour
-    if (comp[i] !== -1) continue;
-    const id = size.length, c = lab[i]; let sp = 0, n = 0; st[sp++] = i; comp[i] = id;
-    while (sp){ const p = st[--sp]; n++; const x = p % FUW;
-      if (x > 0 && comp[p-1] === -1 && lab[p-1] === c){ comp[p-1] = id; st[sp++] = p-1; }
-      if (x < FUW-1 && comp[p+1] === -1 && lab[p+1] === c){ comp[p+1] = id; st[sp++] = p+1; }
-      if (p >= FUW && comp[p-FUW] === -1 && lab[p-FUW] === c){ comp[p-FUW] = id; st[sp++] = p-FUW; }
-      if (p < N-FUW && comp[p+FUW] === -1 && lab[p+FUW] === c){ comp[p+FUW] = id; st[sp++] = p+FUW; } }
-    size.push(n); col.push(c);
-  }
-  // the colour whose big patches cover the most area gets filled; small details (a leaf, a star) stay
-  const byCol = new Map(); size.forEach((s, id) => { if (s >= N * .06) byCol.set(col[id], (byCol.get(col[id]) || 0) + s); });
-  let pick = -1, pv = 0; byCol.forEach((v, k) => { if (v > pv){ pv = v; pick = k; } });
-  let biggest = 0; size.forEach((s, id) => { if (s > size[biggest]) biggest = id; });
-  const sel = new Uint8Array(size.length);
-  size.forEach((s, id) => { sel[id] = pick >= 0 ? (s >= N * .06 && col[id] === pick) : id === biggest; });
-  if (pv > N * .96){ sel.fill(0); size.forEach((s, id) => { if (id === biggest) sel[id] = 1; }); } // one colour flag: keep a rim of it
-  const o = A, od = o.data;
+  ca.getContext('2d').drawImage(ia, 0, 0, FUW, FUH);
+  const gb = cb.getContext('2d'); gb.fillStyle = '#fff'; gb.fillRect(0, 0, FUW, FUH); gb.drawImage(ib, 0, 0, FUW, FUH);
+  const A = ca.getContext('2d').getImageData(0, 0, FUW, FUH), d = A.data, Bd = gb.getImageData(0, 0, FUW, FUH).data, N = FUW * FUH;
+  const palette = (px, ok, tol) => {     // colour groups by area
+    const pal = []; const lab = new Int16Array(N).fill(-1);
+    for (let i = 0; i < N; i++){ if (!ok(i)) continue;
+      const r = px[i*4], g = px[i*4+1], b = px[i*4+2]; let best = -1, bd = 1e9;
+      for (let k = 0; k < pal.length; k++){ const p = pal[k], dd = (p.r-r)*(p.r-r) + (p.g-g)*(p.g-g) + (p.b-b)*(p.b-b); if (dd < bd){ bd = dd; best = k; } }
+      if (bd > tol * tol && pal.length < 400){ pal.push({ r, g, b, n: 0 }); best = pal.length - 1; }
+      pal[best].n++; lab[i] = best; }
+    return { pal, lab };
+  };
+  const solid = i => d[i*4+3] > 200;
+  const PA = palette(d, solid, 42), PB = palette(Bd, () => true, 48);
+  const area = PA.pal.reduce((t, p) => t + p.n, 0) || 1;
+  const majA = PA.pal.map((p, k) => ({ ...p, k })).filter(p => p.n >= area * .004).sort((x, y) => y.n - x.n).slice(0, 7);
+  let colB = PB.pal.filter(p => p.n >= N * .03).sort((x, y) => y.n - x.n).slice(0, 6);
+  if (!colB.length) colB = [PB.pal.sort((x, y) => y.n - x.n)[0]];
+  const lum = c => .3 * c.r + .59 * c.g + .11 * c.b, dist = (p, q) => Math.sqrt((p.r-q.r)**2 + (p.g-q.g)**2 + (p.b-q.b)**2);
+  const shade = (c, f) => { const sh = v => Math.max(0, Math.min(255, f < 0 ? v * (1 + f) : v + (255 - v) * f)); return { r: sh(c.r), g: sh(c.g), b: sh(c.b) }; };
+  // candidates: the other flag's colours by area, then lighter and darker versions of them
+  const cands = [...colB, ...colB.map(c => shade(c, lum(c) > 128 ? -.42 : .5)), ...colB.map(c => shade(c, lum(c) > 128 ? -.7 : .8))];
+  const used = new Set(), target = [];
+  majA.forEach((p, i) => {
+    // each colour must actually change, and parts that stood out from the background must still stand out
+    const need = i ? Math.min(70, .6 * Math.abs(lum(p) - lum(majA[0]))) : 0;
+    const okc = (c, k) => !used.has(k) && dist(c, p) > 110 && (!i || Math.abs(lum(c) - lum(target[0])) >= need);
+    const nB = colB.length, contrast = (c, k2) => !used.has(k2) && (!i || Math.abs(lum(c) - lum(target[0])) >= need);
+    // the other flag's own colours first; lighter or darker versions only when they run out
+    let k = cands.findIndex((c, k2) => k2 < nB && okc(c, k2));
+    if (k < 0) k = cands.findIndex((c, k2) => k2 < nB && contrast(c, k2));
+    if (k < 0) k = cands.findIndex(okc);
+    if (k < 0) k = cands.findIndex(contrast);
+    if (k < 0) k = cands.findIndex((c, k2) => !used.has(k2));
+    if (k < 0) k = i % cands.length;
+    used.add(k); target.push(cands[k]);
+  });
+  const o = out.getContext('2d').createImageData(FUW, FUH), od = o.data;
   for (let i = 0; i < N; i++){
-    let m = sel[comp[i]] ? 1 : 0;
-    if (!m && size[comp[i]] < N * .004){ // soften the thin anti aliased seams next to the filled area
-      const x = i % FUW;
-      if ((x > 0 && sel[comp[i-1]]) || (x < FUW-1 && sel[comp[i+1]]) || (i >= FUW && sel[comp[i-FUW]]) || (i < N-FUW && sel[comp[i+FUW]])) m = .55;
-    }
-    if (m){ for (let k = 0; k < 3; k++) od[i*4+k] = Math.round(od[i*4+k] * (1 - m) + Bd[i*4+k] * m); }
+    const a = d[i*4+3]; if (a < 8) continue;
+    const r = d[i*4], g = d[i*4+1], b = d[i*4+2];
+    // nearest two main colours; pixels between them (soft edges) blend, other detail keeps its light and shade
+    let c1 = 0, c2 = 0, d1 = 1e9, d2 = 1e9;
+    for (let k = 0; k < majA.length; k++){ const p = majA[k], dd = (p.r-r)*(p.r-r) + (p.g-g)*(p.g-g) + (p.b-b)*(p.b-b);
+      if (dd < d1){ d2 = d1; c2 = c1; d1 = dd; c1 = k; } else if (dd < d2){ d2 = dd; c2 = k; } }
+    const P = majA[c1], Q = majA[c2] || P, T1 = target[c1], T2 = target[c2] || T1;
+    const vx = Q.r - P.r, vy = Q.g - P.g, vz = Q.b - P.b, vv = vx*vx + vy*vy + vz*vz;
+    let t = vv ? ((r-P.r)*vx + (g-P.g)*vy + (b-P.b)*vz) / vv : 0; t = Math.max(0, Math.min(1, t));
+    const ex = r - (P.r + vx*t), ey = g - (P.g + vy*t), ez = b - (P.b + vz*t), off = Math.sqrt(ex*ex + ey*ey + ez*ez);
+    let R = T1.r + (T2.r - T1.r) * t, G = T1.g + (T2.g - T1.g) * t, Bc = T1.b + (T2.b - T1.b) * t;
+    if (off > 40){ let dl = ((.3*r + .59*g + .11*b) - lum(P)) * .8; const nl = .3*R + .59*G + .11*Bc + dl; if (nl > 245 || nl < 10) dl = -dl; R += dl; G += dl; Bc += dl; } // detail stays visible
+    od[i*4] = R; od[i*4+1] = G; od[i*4+2] = Bc; od[i*4+3] = a;
   }
   out.getContext('2d').putImageData(o, 0, 0);
   return out;
@@ -1289,9 +1323,11 @@ function fuSetTable(){
   fuReady();
   fuDrawScissors();
 }
+const FUKS = .72;   // the scissors are drawn a little less flattened than the table so the loops stay round
 function fuDrawScissors(){
-  const t = `scale(1,${FUK}) rotate(${FU.theta}deg)`;
-  $('fuSc').style.transform = t; $('fuScSh').style.transform = `translate(0px,22px) ${t}`;
+  const r = FU.theta * Math.PI / 180, psi = Math.atan2(FUK * Math.sin(r) / FUKS, Math.cos(r)) * 180 / Math.PI; // still points exactly at the seat
+  const t = `scale(1,${FUKS}) rotate(${psi}deg)`;
+  $('fuSc').style.transform = t; $('fuScEdge').style.transform = `translate(0px,7px) ${t}`; $('fuScSh').style.transform = `translate(0px,24px) ${t}`;
 }
 function fuReady(){
   $('fuPill').textContent = `Merge ${FU.n + 1} of 16`;
@@ -1484,7 +1520,7 @@ const HELP = {
   united: { t:'Flags United', c:'#EE7B58', l:[
     () => `32 ${mode==='w'?'countries':'states'} take a seat at the sewing table. Tap any flag to swap it for another.`,
     'Tap Spin, or swipe the scissors around with your finger.',
-    'The scissors pick two flags facing each other, and they get stitched into one brand new flag with a mashed up name.',
+    'The scissors pick two flags facing each other. The first one gives the design, the second one gives the colors, and the new flag gets a mashed up name.',
     'Keep spinning until all 16 hoops are full!'] }
 };
 let helpFor = null;
