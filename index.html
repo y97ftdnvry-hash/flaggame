@@ -322,8 +322,8 @@ button{font-family:inherit;color:inherit;border:0;cursor:pointer;touch-action:ma
 .fuTag{position:absolute;white-space:nowrap;background:#F7F1E4;color:#1F3D44;font-size:26px;padding:7px 18px 8px;border-radius:12px;
   box-shadow:0 4px 0 rgba(60,36,16,.22);outline:2px dashed rgba(31,61,68,.35);outline-offset:-7px;transform:translate(-50%,-100%) scale(0);transition:transform .4s cubic-bezier(.3,1.6,.5,1);z-index:900}
 .fuTag.on{transform:translate(-50%,-100%) scale(1)}
-.fuSc,.fuScSh{position:absolute;left:260px;top:390px;width:600px;height:260px;transform-origin:330px 130px;pointer-events:none}
-.fuScSh{filter:blur(6px);opacity:.32}
+.fuSc,.fuScSh{position:absolute;left:70px;top:370px;width:900px;height:300px;transform-origin:520px 150px;pointer-events:none}
+.fuScSh{filter:blur(7px);opacity:.3}
 .fuSpool{position:absolute;width:74px;border-radius:8px}
 .fuBtnDot{position:absolute;width:26px;height:20px;border-radius:50%;box-shadow:0 2px 0 rgba(0,0,0,.2)}
 .fuBtnDot::after{content:"";position:absolute;left:7px;top:6px;width:12px;height:8px;background:radial-gradient(circle,rgba(0,0,0,.35) 1.6px,transparent 2px) 0 0/6px 4px}
@@ -507,48 +507,39 @@ button{font-family:inherit;color:inherit;border:0;cursor:pointer;touch-action:ma
         <g stroke="rgba(255,250,235,.85)" stroke-width="3" stroke-linecap="round" id="fuTicks"></g></svg></div>
       <div class="fuHint" id="fuHint">Tap Spin, or swipe the scissors yourself</div>
       <div id="fuSeats"></div>
-      <svg class="fuScSh" id="fuScSh" viewBox="0 0 600 260" aria-hidden="true"><g fill="#1a1208"><use href="#fuScBlades"/><use href="#fuScHandles"/></g></svg>
-      <svg class="fuSc fuScEdge" id="fuScEdge" viewBox="0 0 600 260" aria-hidden="true"><use href="#fuScBlades" fill="#77818C"/><use href="#fuScHandles" fill="#B4472A"/></svg>
-      <svg class="fuSc" id="fuSc" viewBox="0 0 600 260" aria-hidden="true">
+      <svg class="fuScSh" id="fuScSh" viewBox="0 0 900 300" aria-hidden="true"><use href="#fuScBody" fill="#0d1a1c"/></svg>
+      <svg class="fuSc" id="fuSc" viewBox="0 0 900 300" aria-hidden="true">
         <defs>
-          <linearGradient id="fuMetalA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".35" stop-color="#E4E9EE"/><stop offset=".62" stop-color="#B7C1CB"/><stop offset="1" stop-color="#D9DFE5"/></linearGradient>
-          <linearGradient id="fuMetalB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C9D1D9"/><stop offset=".5" stop-color="#9AA6B2"/><stop offset="1" stop-color="#C3CBD3"/></linearGradient>
-          <linearGradient id="fuPlastic" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFA683"/><stop offset=".45" stop-color="#F47D56"/><stop offset="1" stop-color="#D65B35"/></linearGradient>
-          <radialGradient id="fuScrew" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#FFF4C6"/><stop offset=".55" stop-color="#E2B54F"/><stop offset="1" stop-color="#A97A1E"/></radialGradient>
-          <g id="fuScBlades">
-            <path d="M318 125 L556 129 Q584 131 594 134 Q584 138 556 140 L318 148 Z"/>
-            <path d="M318 113 L552 122 Q584 127 599 131 Q582 134 552 135 L318 140 Z"/>
-          </g>
-          <g id="fuScHandles">
-            <path fill-rule="evenodd" d="M114 100 a98 50 0 1 0 196 0 a98 50 0 1 0 -196 0 Z M146 100 a66 26 0 1 0 132 0 a66 26 0 1 0 -132 0 Z" transform="rotate(-8 212 100)"/>
-            <path fill-rule="evenodd" d="M98 170 a104 54 0 1 0 208 0 a104 54 0 1 0 -208 0 Z M132 170 a70 29 0 1 0 140 0 a70 29 0 1 0 -140 0 Z" transform="rotate(7 202 170)"/>
-            <path d="M282 96 C298 104 312 112 330 117 L332 133 C310 130 292 124 276 118 Z"/>
-            <path d="M286 162 C302 154 314 146 330 139 L332 151 C316 160 302 172 290 184 Z"/>
+          <linearGradient id="fuBladeTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E9EDF1"/></linearGradient>
+          <linearGradient id="fuBladeBot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D8DFE5"/><stop offset="1" stop-color="#B4BEC8"/></linearGradient>
+          <radialGradient id="fuScrew" cx=".38" cy=".32" r=".78"><stop offset="0" stop-color="#FBEBB8"/><stop offset=".6" stop-color="#D9B260"/><stop offset="1" stop-color="#A57D2C"/></radialGradient>
+          <g id="fuScBody">
+            <path d="M462 128 C600 131 760 139 892 149 C760 156 600 165 462 174 Z"/>
+            <path fill-rule="evenodd" d="M257 114 a72 38 0 1 0 144 0 a72 38 0 1 0 -144 0 Z M279 114 a50 18 0 1 0 100 0 a50 18 0 1 0 -100 0 Z"/>
+            <path fill-rule="evenodd" d="M295 190 a68 40 0 1 0 136 0 a68 40 0 1 0 -136 0 Z M317 190 a46 20 0 1 0 92 0 a46 20 0 1 0 -92 0 Z"/>
+            <path d="M392 104 C430 108 470 124 512 138 L512 160 C470 150 430 138 388 128 Z"/>
+            <path d="M420 172 C450 166 482 158 512 150 L512 168 C484 176 456 190 426 204 Z"/>
           </g>
         </defs>
-        <!-- blades: lower one peeks out beneath the upper one -->
-        <path d="M318 125 L556 129 Q584 131 594 134 Q584 138 556 140 L318 148 Z" fill="url(#fuMetalB)" stroke="#7E8995" stroke-width="1.4"/>
-        <path d="M318 113 L552 122 Q584 127 599 131 Q582 134 552 135 L318 140 Z" fill="url(#fuMetalA)" stroke="#8792A0" stroke-width="1.4"/>
-        <path d="M326 117 L552 124.5 Q578 128 592 130.5 L552 128.5 L326 124 Z" fill="#fff" opacity=".85"/>
-        <path d="M326 136 L552 133" stroke="#7E8995" stroke-width="1.2" opacity=".7"/>
-        <!-- handles: glossy moulded plastic loops -->
-        <g stroke="#C2502F" stroke-width="2">
-          <path fill="url(#fuPlastic)" fill-rule="evenodd" d="M98 170 a104 54 0 1 0 208 0 a104 54 0 1 0 -208 0 Z M132 170 a70 29 0 1 0 140 0 a70 29 0 1 0 -140 0 Z" transform="rotate(7 202 170)"/>
-          <path fill="url(#fuPlastic)" d="M286 162 C302 154 314 146 330 139 L332 151 C316 160 302 172 290 184 Z"/>
-          <path fill="url(#fuPlastic)" fill-rule="evenodd" d="M114 100 a98 50 0 1 0 196 0 a98 50 0 1 0 -196 0 Z M146 100 a66 26 0 1 0 132 0 a66 26 0 1 0 -132 0 Z" transform="rotate(-8 212 100)"/>
-          <path fill="url(#fuPlastic)" d="M282 96 C298 104 312 112 330 117 L332 133 C310 130 292 124 276 118 Z"/>
-        </g>
-        <!-- inner walls of the finger holes, and the shine along the tops -->
-        <ellipse cx="212" cy="100" rx="66" ry="26" fill="none" stroke="#B9472A" stroke-width="5" transform="rotate(-8 212 100)" opacity=".7"/>
-        <ellipse cx="202" cy="170" rx="70" ry="29" fill="none" stroke="#B9472A" stroke-width="5" transform="rotate(7 202 170)" opacity=".7"/>
-        <path d="M128 92 Q160 56 226 54 Q276 56 300 80" fill="none" stroke="#FFE2D4" stroke-width="7" stroke-linecap="round" opacity=".75" transform="rotate(-8 212 100)"/>
-        <path d="M112 160 Q144 124 210 122 Q266 124 294 148" fill="none" stroke="#FFE2D4" stroke-width="7" stroke-linecap="round" opacity=".6" transform="rotate(7 202 170)"/>
-        <path d="M170 116 Q212 130 262 118" fill="none" stroke="#FFD0BC" stroke-width="3.5" stroke-linecap="round" opacity=".55" transform="rotate(-8 212 100)"/>
-        <path d="M160 187 Q204 202 254 190" fill="none" stroke="#FFD0BC" stroke-width="3.5" stroke-linecap="round" opacity=".5" transform="rotate(7 202 170)"/>
-        <!-- pivot screw -->
-        <ellipse cx="330" cy="131" rx="18" ry="15" fill="#8C6418"/>
-        <ellipse cx="330" cy="129.5" rx="17" ry="13.5" fill="url(#fuScrew)" stroke="#9C7420" stroke-width="1.5"/>
-        <path d="M320 131 L340 128" stroke="#8C6418" stroke-width="3" stroke-linecap="round"/>
+        <!-- blades: two layers of steel meeting along a fine seam -->
+        <path d="M462 128 C600 131 760 139 892 149 C760 150 600 151 462 151 Z" fill="url(#fuBladeTop)"/>
+        <path d="M462 151 C600 151 760 150 892 149 C760 156 600 165 462 174 Z" fill="url(#fuBladeBot)"/>
+        <path d="M470 151 C620 151 770 150 884 149" fill="none" stroke="#8D99A5" stroke-width="1.6"/>
+        <path d="M470 173 C610 164 760 156 884 150" fill="none" stroke="#97A3AE" stroke-width="2.2"/>
+        <path d="M480 133 C620 136 760 143 860 148" fill="none" stroke="#fff" stroke-width="2"/>
+        <!-- handles: one moulded piece in coral, the lower loop a shade darker where it sits beneath -->
+        <path fill="#E2694C" fill-rule="evenodd" d="M295 190 a68 40 0 1 0 136 0 a68 40 0 1 0 -136 0 Z M317 190 a46 20 0 1 0 92 0 a46 20 0 1 0 -92 0 Z"/>
+        <path fill="#E2694C" d="M420 172 C450 166 482 158 512 150 L512 168 C484 176 456 190 426 204 Z"/>
+        <path fill="#EE7D60" fill-rule="evenodd" d="M257 114 a72 38 0 1 0 144 0 a72 38 0 1 0 -144 0 Z M279 114 a50 18 0 1 0 100 0 a50 18 0 1 0 -100 0 Z"/>
+        <path fill="#EE7D60" d="M392 104 C430 108 470 124 512 138 L512 160 C470 150 430 138 388 128 Z"/>
+        <!-- soft shine along the inside of each finger hole -->
+        <path d="M285 112 C290 100 312 92 330 92 C350 92 370 98 375 106" fill="none" stroke="#FBC2AE" stroke-width="3.4" stroke-linecap="round"/>
+        <path d="M321 188 C326 176 344 168 362 168 C380 168 398 175 404 184" fill="none" stroke="#F4AC93" stroke-width="3.2" stroke-linecap="round"/>
+        <path d="M268 104 C280 84 312 76 332 76" fill="none" stroke="#F69C80" stroke-width="4" stroke-linecap="round" opacity=".7"/>
+        <!-- brass pivot screw -->
+        <ellipse cx="520" cy="151" rx="19" ry="15.5" fill="#9E7A2E"/>
+        <ellipse cx="520" cy="149.5" rx="18" ry="14.5" fill="url(#fuScrew)"/>
+        <path d="M511 151 L529 148" stroke="#7A5A1C" stroke-width="2.6" stroke-linecap="round"/>
       </svg>
       <div id="fuTags"></div>
       <div class="fuPill" id="fuPill">Merge 1 of 16</div>
@@ -1323,11 +1314,11 @@ function fuSetTable(){
   fuReady();
   fuDrawScissors();
 }
-const FUKS = .72;   // the scissors are drawn a little less flattened than the table so the loops stay round
+const FUKS = .55;   // the scissors are drawn a little less flattened than the table so the loops stay round
 function fuDrawScissors(){
   const r = FU.theta * Math.PI / 180, psi = Math.atan2(FUK * Math.sin(r) / FUKS, Math.cos(r)) * 180 / Math.PI; // still points exactly at the seat
-  const t = `scale(1,${FUKS}) rotate(${psi}deg)`;
-  $('fuSc').style.transform = t; $('fuScEdge').style.transform = `translate(0px,7px) ${t}`; $('fuScSh').style.transform = `translate(0px,24px) ${t}`;
+  const t = `scale(1.12,${1.12 * FUKS}) rotate(${psi}deg)`;
+  $('fuSc').style.transform = t; $('fuScSh').style.transform = `translate(6px,18px) ${t}`;
 }
 function fuReady(){
   $('fuPill').textContent = `Merge ${FU.n + 1} of 16`;
@@ -1403,7 +1394,8 @@ function fuWave(cv, img, t, amp){
 const fuMk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 async function fuPlayMerge(tip, other, merged){
   const A = FU.seats[tip], B = FU.seats[other], set = FU.set, nA = nameOf(set, A), nB = nameOf(set, B), name = fuName(nA, nB);
-  const [ia, ib] = await Promise.all([fuLoad(flagURL(set, A)), fuLoad(flagURL(set, B))]);
+  const raster = im => { const c = fuMk(FUW, FUH); c.getContext('2d').drawImage(im, 0, 0, FUW, FUH); return c; };
+  const [ia, ib] = (await Promise.all([fuLoad(flagURL(set, A)), fuLoad(flagURL(set, B))])).map(raster);
   const mURL = merged.toDataURL('image/png');
   const S = $('fuMstage');
   S.innerHTML = `<div class="fuMb" id="fmA" style="left:70px;top:110px">${fuBall(flagURL(set, A), 170, 'worried')}</div>
