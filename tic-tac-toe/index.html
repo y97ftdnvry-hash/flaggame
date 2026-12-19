@@ -170,6 +170,7 @@ button:disabled{opacity:.4}
       <li>You can stack on top of any tile, even your opponent's. The top chip owns the tile. A tile locks at three chips.</li>
       <li>Three in a row on a face locks that face for you. No more moves there.</li>
       <li>Lines wrap around edges. Three in a row across two faces, or the three tiles that meet at a corner, let you claim one of those faces (any that's still open). If more than one is open, you pick.</li>
+      <li>Each piece only counts toward one locked side. Pieces in a line that already locked or claimed a face can't be reused for another line, unless they get covered and retaken.</li>
       <li>When no moves are left, whoever locked the most faces wins.</li>
       <li>Faces tied? First tiebreaker: whoever shows more of their letter on top of tiles across the whole cube. Still tied? Whoever has more locked tiles (three-high stacks) on top.</li>
     </ol>
@@ -1694,11 +1695,15 @@ const $=id=>document.getElementById(id);
 let S,mode='2p',hist=[],cpuT=null;
 
 /* ---------- rules engine ---------- */
-const fresh=()=>({faces:NAMES.map(()=>({t:[[],[],[],[],[],[],[],[],[]],own:null,line:null,dead:false})),turn:'X',msg:'X goes first. Tap any tile.',over:false,last:null,pending:null});
+const fresh=()=>({faces:NAMES.map(()=>({t:[[],[],[],[],[],[],[],[],[]],own:null,line:null,dead:false})),turn:'X',msg:'X goes first. Tap any tile.',over:false,last:null,pending:null,spent:{}});
 const topOf=t=>t.length?t[t.length-1]:null;
 const clone=s=>JSON.parse(JSON.stringify(s));
 const other=p=>p==='X'?'O':'X';
-const lineFor=(F,p)=>LINES.find(L=>L.every(i=>topOf(F.t[i])===p))||null;
+// a piece that already helped lock or claim a face can't count toward another line (until it's covered)
+const lenAt=(s,id)=>s.faces[Math.floor(id/9)].t[id%9].length;
+const spentAt=(s,id)=>!!(s&&s.spent&&s.spent[id]===lenAt(s,id));
+function spend(s,ids){if(!s.spent)s.spent={};for(const id of ids)s.spent[id]=lenAt(s,id)}
+const lineFor=(F,p,s,f)=>LINES.find(L=>L.every(i=>topOf(F.t[i])===p&&!(s&&spentAt(s,f*9+i))))||null;
 const open=F=>!F.own&&!F.dead;
 const moves=s=>{const m=[];s.faces.forEach((F,f)=>{if(open(F))F.t.forEach((t,i)=>{if(t.length<MAX)m.push([f,i])})});return m};
 const count=s=>{const c={X:0,O:0,open:0,tX:0,tO:0,lX:0,lO:0};for(const F of s.faces){if(F.own)c[F.own]++;else if(!F.dead)c.open++;for(const t of F.t){const p=topOf(t);if(p){c['t'+p]++;if(t.length>=MAX)c['l'+p]++}}}return c};
@@ -1724,30 +1729,30 @@ const candidates=(s,fs)=>fs.filter(g=>open(s.faces[g]));
 function apply(s,f,i){
   const F=s.faces[f],p=s.turn,prev=topOf(F.t[i]);
   F.t[i].push(p);s.last=[f,i];
-  const L=lineFor(F,p);
+  const L=lineFor(F,p,s,f);
   s.msg=`${p} played ${NAMES[f]}${F.t[i].length>1?' (stacked to '+F.t[i].length+')':''}.`;
-  if(L){F.own=p;F.line=L;s.msg=`${p} locked the ${NAMES[f]} face!`}
+  if(L){F.own=p;F.line=L;spend(s,L.map(j=>f*9+j));s.msg=`${p} locked the ${NAMES[f]} face!`}
   else if(F.t.every(t=>t.length>=MAX)){F.dead=true;s.msg=`${NAMES[f]} is full with no line. Nobody gets it.`}
   const q=[];
-  if(prev!==p)for(const k of BY_TILE[f*9+i]){const X=XL[k];if(X.tiles.every(id=>topAt(s,id)===p))q.push({faces:X.faces.slice(),tiles:X.tiles.slice(),kind:X.kind})}
+  if(prev!==p)for(const k of BY_TILE[f*9+i]){const X=XL[k];if(X.tiles.every(id=>topAt(s,id)===p&&!spentAt(s,id)))q.push({faces:X.faces.slice(),tiles:X.tiles.slice(),kind:X.kind})}
   s.pending=q.length?{p,q}:null;
   settle(s);
 }
 function settle(s){
   const P=s.pending;
-  while(P&&P.q.length){const c=candidates(s,P.q[0].faces);if(c.length>=2)return;const it=P.q.shift();if(c.length===1)claim(s,c[0],P.p,it)}
+  while(P&&P.q.length){if(P.q[0].tiles.some(id=>spentAt(s,id))){P.q.shift();continue}const c=candidates(s,P.q[0].faces);if(c.length>=2)return;const it=P.q.shift();if(c.length===1)claim(s,c[0],P.p,it)}
   s.pending=null;
   s.turn=other(s.turn);
   if(!moves(s).length){s.over=true;s.msg+=' Game over. '+verdict(count(s))}
 }
-function claim(s,g,p,it){const F=s.faces[g];F.own=p;F.line=null;F.via=it.kind;s.msg+=` ${p} claimed the ${NAMES[g]} face with a ${it.kind==='corner'?'corner':'wrap-around'} line!`}
+function claim(s,g,p,it){const F=s.faces[g];F.own=p;F.line=null;F.via=it.kind;spend(s,it.tiles);s.msg+=` ${p} claimed the ${NAMES[g]} face with a ${it.kind==='corner'?'corner':'wrap-around'} line!`}
 function choose(s,g){const P=s.pending;if(!P)return false;if(!candidates(s,P.q[0].faces).includes(g))return false;claim(s,g,P.p,P.q.shift());settle(s);return true}
 function bestClaim(s,c,me){const op=other(me);let best=c[0],bs=-1;for(const g of c){const sc=s.faces[g].t.filter(t=>topOf(t)===op).length*2+threatsOn(s,g,op)*6+Math.random();if(sc>bs){bs=sc;best=g}}return best}
 function resolveAuto(s,me){while(s.pending&&s.pending.p===me)choose(s,bestClaim(s,candidates(s,s.pending.q[0].faces),me))}
 function gainsAt(s,f,i,p){
   const F=s.faces[f],t=F.t[i];if(topOf(t)===p)return false;
-  t.push(p);let g=!!lineFor(F,p);
-  if(!g)for(const k of BY_TILE[f*9+i])if(XL[k].tiles.every(id=>topAt(s,id)===p)){g=true;break}
+  t.push(p);let g=!!lineFor(F,p,s,f);
+  if(!g)for(const k of BY_TILE[f*9+i])if(XL[k].tiles.every(id=>topAt(s,id)===p&&!spentAt(s,id))){g=true;break}
   t.pop();return g;
 }
 function threats(s,p){let n=0;for(const[g,j]of moves(s))if(gainsAt(s,g,j,p))n++;return n}
@@ -1912,6 +1917,7 @@ const lastFrame=new THREE.Group();{const lm=new THREE.MeshBasicMaterial({color:n
   for(const s of[1,-1]){const h=new THREE.Mesh(new THREE.BoxGeometry(.29,.004,.004),lm);h.position.y=s*.145;lastFrame.add(h);const v=new THREE.Mesh(new THREE.BoxGeometry(.004,.29,.004),lm);v.position.x=s*.145;lastFrame.add(v)}}
 const frameGeo=(()=>{const o=.145,n=.138,sh=new THREE.Shape([new THREE.Vector2(-o,-o),new THREE.Vector2(o,-o),new THREE.Vector2(o,o),new THREE.Vector2(-o,o)]);sh.holes.push(new THREE.Path([new THREE.Vector2(-n,-n),new THREE.Vector2(-n,n),new THREE.Vector2(n,n),new THREE.Vector2(n,-n)]));return new THREE.ExtrudeGeometry(sh,{depth:.003,bevelEnabled:false})})();
 const frameMat={X:new THREE.MeshBasicMaterial({color:new THREE.Color(NEON.X).multiplyScalar(1),toneMapped:false}),O:new THREE.MeshBasicMaterial({color:new THREE.Color(NEON.O).multiplyScalar(1),toneMapped:false}),XH:new THREE.MeshBasicMaterial({color:new THREE.Color(NEON.X).multiplyScalar(1.3),toneMapped:false}),OH:new THREE.MeshBasicMaterial({color:new THREE.Color(NEON.O).multiplyScalar(1.3),toneMapped:false}),W:new THREE.MeshBasicMaterial({color:new THREE.Color(0xffffff).multiplyScalar(2),toneMapped:false})};
+const ovGeo=new THREE.PlaneGeometry(.9,.9),ovMat={};for(const p of['X','O'])ovMat[p]=new THREE.MeshBasicMaterial({color:new THREE.Color(NEON[p]).multiplyScalar(.85),transparent:true,opacity:.58,toneMapped:false,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});
 const FACE_TX=[[0,0,.5,0,0],[.5,0,0,0,Math.PI/2],[0,0,-.5,0,Math.PI],[-.5,0,0,0,-Math.PI/2],[0,.5,0,-Math.PI/2,0],[0,-.5,0,Math.PI/2,0]];
 const faces=FACE_TX.map(([x,y,z,rx,ry],f)=>{
   const g=new THREE.Group();g.position.set(x,y,z);g.rotation.set(rx,ry,0);spin.add(g);
@@ -1925,8 +1931,9 @@ const faces=FACE_TX.map(([x,y,z,rx,ry],f)=>{
     m.position.set((i%3-1)*.3,(1-Math.floor(i/3))*.3,.0008);Object.assign(m.userData,{f,i});g.add(m);tiles.push(m);
   }
   for(const v of[-.15,.15]){const h=new THREE.Mesh(inlayH,chromeMat);h.position.set(0,v,.0012);g.add(h);const w=new THREE.Mesh(inlayV,chromeMat);w.position.set(v,0,.0012);g.add(w)}
+  const ov=new THREE.Mesh(ovGeo,ovMat.X);ov.position.z=.001;ov.visible=false;g.add(ov);
   const chips=new THREE.Group();g.add(chips);
-  return{g,tiles,chips};
+  return{g,tiles,chips,ov};
 });
 let pickables=[];
 let animKey='',ownKey='',anim=null;
@@ -1938,8 +1945,8 @@ function draw3d(){
   const ok=ownsOf(S),newOwn=ownKey&&ok!==ownKey&&[...ok].some((c,k)=>c!=='-'&&ownKey[k]==='-');ownKey=ok;
   if(isNew&&!splash)click(.11);
   if(newOwn&&!splash)chime(.2);
-  faces.forEach(({tiles,chips},f)=>{
-    const F=S.faces[f];chips.clear();
+  faces.forEach(({tiles,chips,ov},f)=>{
+    const F=S.faces[f];chips.clear();ov.visible=!!F.own;if(F.own)ov.material=ovMat[F.own];
     tiles.forEach((m,i)=>{
       const t=F.t[i],mt=m.material,fr=m.userData.fr,win=!!(F.own&&F.line&&F.line.includes(i)),hl=!!(S.pending&&S.pending.q[0]&&S.pending.q[0].tiles.includes(f*9+i));
       mt.color.setHex(0xffffff);fr.visible=false;
@@ -2149,7 +2156,7 @@ const TUT=[
     put(s,0,1,'O');sub('O stacks on the middle to block.');if(!await go(1100))return;
     put(s,0,1,'X');sub('X stacks right back on top.');if(!await go(1100))return;
     put(s,0,2,'X');sub('Three in a row: X locks the Front face.');return true}},
-  {title:'Bend around the cube',text:'Lines can wrap around an edge, and the three tiles that meet at a corner count too. Make one and you choose which face to claim.',run:async(s,go)=>{
+  {title:'Bend around the cube',text:'Lines can wrap around an edge, and the three tiles that meet at a corner count too. Make one and you choose which face to claim. Each piece only counts once.',run:async(s,go)=>{
     spinToDir([1,0,1]);if(!await go(900))return;
     put(s,0,2,'X');if(!await go(700))return;
     put(s,1,0,'X');if(!await go(700))return;
@@ -2224,7 +2231,8 @@ function cleanState(x){
     const q=x.pending.q.filter(it=>it&&Array.isArray(it.faces)&&it.faces.every(v=>I(v,6))&&Array.isArray(it.tiles)&&it.tiles.length===3&&it.tiles.every(v=>I(v,54))).map(it=>({faces:it.faces.slice(0,3),tiles:it.tiles.slice(),kind:it.kind==='corner'?'corner':'wrap'}));
     if(q.length)pending={p:x.pending.p,q};
   }
-  return{faces,turn:x.turn,msg:String(x.msg||'').slice(0,400),over:x.over===true,last,pending};
+  const spent={};if(x.spent&&typeof x.spent==='object')for(const k of Object.keys(x.spent)){const id=+k,v=x.spent[k];if(I(id,54)&&Number.isInteger(v)&&v>=1&&v<=MAX)spent[id]=v}
+  return{faces,turn:x.turn,msg:String(x.msg||'').slice(0,400),over:x.over===true,last,pending,spent};
 }
 function wire(conn){
   net.conn=conn;
