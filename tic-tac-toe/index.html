@@ -209,12 +209,12 @@ function woodTex(n,tone,cracks,grid){
   const m=new THREE.CanvasTexture(c),em=new THREE.CanvasTexture(e);
   m.encoding=em.encoding=THREE.sRGBEncoding;m.anisotropy=em.anisotropy=4;return{m,em};
 }
-const TONES=[['#6b3d1f','#8a5530'],['#7d4a26','#9c6236'],['#5c331a','#7a4826'],['#87573a','#a7723f'],['#6f4423','#946038']];
+const TONES=[['#2e1a0e','#43271a'],['#3a2113','#50301d'],['#26160c','#3a2316'],['#3f2617','#563521'],['#311c10','#47291a']];
 const pickTone=()=>TONES[Math.floor(rnd(0,TONES.length))];
 const GRID=[[.3182,.0404],[.6414,.0404]];
 spin.add(new THREE.Mesh(new THREE.BoxGeometry(.99,.99,.99),[0,1,2,3,4,5].map(()=>{const t=woodTex(512,pickTone(),5,GRID);return new THREE.MeshStandardMaterial({map:t.m,emissiveMap:t.em,emissive:0xffffff,emissiveIntensity:1.5,roughness:.62})})));
 const TILE_TEX=Array.from({length:10},()=>woodTex(256,pickTone(),1+Math.floor(rnd(0,2)),null));
-const chipWood=woodTex(128,['#4e2a14','#6b3d1f'],0,null);
+const chipWood=woodTex(128,['#2e1a0e','#43271a'],0,null);
 const tileGeo=new THREE.BoxGeometry(.28,.28,.03);
 const chipGeo=new THREE.CylinderGeometry(.11,.11,.045,32);chipGeo.rotateX(Math.PI/2);
 const barGeo=new THREE.BoxGeometry(.16,.032,.012);
