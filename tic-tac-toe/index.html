@@ -70,6 +70,7 @@ button:disabled{opacity:.4}
 #menu h2 span{display:block;font-size:.5em;letter-spacing:.06em;color:var(--epoxy)}
 #menu .sub{margin:0 0 18px;color:var(--muted)}
 .stack{display:grid;gap:10px}
+.stack .q{margin:0 0 4px;font-weight:700;font-size:17px}
 .stack button{min-height:54px;font-size:17px}
 .stack small{display:block;font-weight:500;font-size:13px;color:var(--muted)}
 .stack button.pri small{color:#04121c}
@@ -134,10 +135,21 @@ button:disabled{opacity:.4}
       <button id="m-sound" class="ghost">Sound: on</button>
     </div>
     <div id="m-two" class="stack" hidden>
-      <button id="m-host" class="pri">Create online room<small>get a 4-letter code to share</small></button>
-      <form id="m-join" class="joinrow"><input id="code" maxlength="4" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" aria-label="Room code"><button type="submit" id="m-joinb">Join</button></form>
-      <button id="m-local">Same phone<small>pass and play</small></button>
+      <p class="q">Start a new game, or join a friend's?</p>
+      <button id="m-start" class="pri">Start a game</button>
+      <button id="m-joingo">Join a game<small>you have a 4-letter code</small></button>
       <button id="m-back" class="ghost">Back</button>
+    </div>
+    <div id="m-startw" class="stack" hidden>
+      <p class="q">Where's player 2?</p>
+      <button id="m-host" class="pri">On another phone<small>get a 4-letter code to share</small></button>
+      <button id="m-local">Right here<small>pass this phone back and forth</small></button>
+      <button id="m-back2" class="ghost">Back</button>
+    </div>
+    <div id="m-joinw" class="stack" hidden>
+      <p class="q">Enter the room code from player 1's screen.</p>
+      <form id="m-join" class="joinrow"><input id="code" maxlength="4" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" aria-label="Room code"><button type="submit" id="m-joinb" class="pri">Join</button></form>
+      <button id="m-back3" class="ghost">Back</button>
     </div>
     <div id="m-wait" class="stack" hidden>
       <p>Room code</p>
@@ -539,7 +551,7 @@ $('close').onclick=()=>{$('rules').hidden=true};
 
 /* ---------- menu ---------- */
 let menuOpen=false;
-function showM(w){for(const k of['main','two','wait'])$('m-'+k).hidden=k!==w}
+function showM(w){for(const k of['main','two','startw','joinw','wait'])$('m-'+k).hidden=k!==w}
 function merr(t){$('m-err').textContent=t||''}
 function openMenu(){menuOpen=true;showM('main');merr('');$('m-cont').hidden=!(S&&S.last&&!S.over)&&!(mode==='online'&&net&&net.open);$('menu').hidden=false}
 function closeMenu(){menuOpen=false;$('menu').hidden=true}
@@ -553,8 +565,11 @@ $('m-sound').onclick=()=>{sound=!sound;try{localStorage.setItem('dttt-sound',sou
 $('m-how').onclick=()=>startTutorial(()=>openMenu());
 $('m-local').onclick=()=>startLocal('2p');
 $('m-back').onclick=()=>{showM('main');merr('')};
+$('m-start').onclick=()=>{showM('startw');merr('')};
+$('m-joingo').onclick=()=>{showM('joinw');merr('');setTimeout(()=>$('code').focus(),50)};
+$('m-back2').onclick=$('m-back3').onclick=()=>{showM('two');merr('')};
 $('m-host').onclick=()=>host(0);
-$('m-cancel').onclick=()=>{leaveNet();showM('two');merr('')};
+$('m-cancel').onclick=()=>{leaveNet();showM('startw');merr('')};
 $('code').addEventListener('input',e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z]/g,'').slice(0,4)});
 $('m-join').addEventListener('submit',e=>{e.preventDefault();join($('code').value)});
 
@@ -681,7 +696,7 @@ function wire(conn){
 }
 async function host(tries){
   leaveNet();showM('wait');merr('');$('roomcode').textContent='····';$('m-status').textContent='Connecting…';
-  try{await loadPeer()}catch(e){showM('two');return merr(e.message)}
+  try{await loadPeer()}catch(e){showM('startw');return merr(e.message)}
   const code=code4(),peer=new Peer('dttt-'+code),me={peer,host:true,role:'X',code,open:false,conn:null};net=me;
   peer.on('open',()=>{if(net!==me)return;$('roomcode').textContent=code;$('m-status').textContent='Read this code to player 2. Waiting for them to join…'});
   peer.on('error',e=>{if(net!==me)return;if(e.type==='unavailable-id'&&tries<4){return host(tries+1)}if(e.type==='peer-unavailable')return;merr(netErr(e))});
