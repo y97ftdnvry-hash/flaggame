@@ -49,6 +49,13 @@ button:disabled{opacity:.4}
 #claimbar{margin-bottom:10px;padding:10px;border-radius:12px;background:rgb(255 255 255/.06);box-shadow:0 0 0 1.5px #fff,0 0 16px rgb(255 255 255/.35)}
 #claimmsg{margin:0 0 8px;font-weight:700}
 .mini.cand .g{box-shadow:0 0 0 2px #fff,0 0 14px #fff}
+#tut{position:fixed;z-index:3;left:0;right:0;bottom:0;padding:0 max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 12px) max(16px,env(safe-area-inset-left,0px))}
+#tut .panel{max-width:560px;margin:0 auto;padding:16px 18px}
+#tut .step{margin:0;font-size:13px;color:var(--epoxy);font-weight:700}
+#tut h3{margin:4px 0 6px;font-size:24px;line-height:1.1}
+#tut p{margin:0 0 8px}
+#tut-sub{color:var(--epoxy);font-weight:700;min-height:1.4em}
+#tut .row{justify-content:space-between;margin-top:6px}
 #room{flex-basis:100%;margin:0;font-size:13px;color:var(--epoxy)}
 #menu{position:fixed;inset:0;z-index:4;display:grid;place-items:center;padding:16px;background:rgb(4 6 10/.55)}
 #menu .panel{width:100%;max-width:400px;padding:22px 20px;text-align:center}
@@ -95,6 +102,16 @@ button:disabled{opacity:.4}
   </section>
 </div>
 
+<div id="tut" hidden>
+  <div class="panel" role="dialog" aria-label="How to play">
+    <p class="step" id="tut-step">Step 1 of 4</p>
+    <h3 id="tut-title"></h3>
+    <p id="tut-text"></p>
+    <p id="tut-sub" aria-live="polite"></p>
+    <div class="row"><button id="tut-skip" class="ghost">Skip</button><button id="tut-next" class="pri">Next</button></div>
+  </div>
+</div>
+
 <div id="menu" hidden>
   <div class="panel" role="dialog" aria-label="Game menu">
     <h2>Dimensional Tic Tac Toe</h2>
@@ -103,6 +120,7 @@ button:disabled{opacity:.4}
       <button id="m-cont" class="pri" hidden>Continue game</button>
       <button id="m-1p">1 player<small>vs the computer</small></button>
       <button id="m-2p">2 players</button>
+      <button id="m-how" class="ghost">How to play</button>
     </div>
     <div id="m-two" class="stack" hidden>
       <button id="m-host" class="pri">Create online room<small>get a 4-letter code to share</small></button>
@@ -133,6 +151,7 @@ button:disabled{opacity:.4}
       <li>Faces tied? First tiebreaker: whoever shows more of their letter on top of tiles across the whole cube. Still tied? Whoever has more locked tiles (seven-high stacks) on top.</li>
     </ol>
     <p>Online: one player creates a room and reads out the 4-letter code; the other taps Join and enters it. A coin flip picks who plays X for the first game (X moves first), and sides swap every new game.</p>
+    <p>Tap How to play in the menu to watch the short demo again.</p>
     <p>Drag to turn the cube, pinch or scroll to zoom, tap a mini board to jump to that face. In AR, point at a table and tap to place the cube.</p>
     <button id="close" class="pri">Got it</button>
   </div>
@@ -368,7 +387,7 @@ function spinToDir(d){const h=Math.hypot(d[0],d[2]);if(h<1e-6&&Math.abs(d[1])<1e
 let lastPend='';
 function fit(){
   const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;
-  const top=document.querySelector('header').getBoundingClientRect().bottom,bot=$('bottom').getBoundingClientRect().top;
+  const tc=$('tut'),on=!tc.hidden,top=on?16:document.querySelector('header').getBoundingClientRect().bottom,bot=on?tc.getBoundingClientRect().top:$('bottom').getBoundingClientRect().top;
   const free=Math.max(160,bot-top),tn=2*Math.tan(THREE.MathUtils.degToRad(20)),size=2.2;
   const d=Math.max(size*h/(.92*free*tn),size/(.92*tn*cam.aspect));
   cam.position.set(0,0,d*zoom);cam.lookAt(0,0,0);
@@ -407,8 +426,9 @@ function pick(){
 }
 
 /* ---------- turns ---------- */
-let net=null;
+let net=null,tut=null;
 function play(f,i,by){
+  if(tut)return;
   if(S.over)return say('Game over. Start a new game.');
   if(S.pending)return say(`${S.pending.p} must pick a face to claim first.`);
   if(mode==='cpu'&&S.turn==='O'&&by!=='cpu')return;
@@ -488,14 +508,67 @@ function closeMenu(){menuOpen=false;$('menu').hidden=true}
 function startLocal(m){leaveNet();mode=m;hist=[];S=fresh();closeMenu();render()}
 $('menub').onclick=openMenu;
 $('m-cont').onclick=closeMenu;
-$('m-1p').onclick=()=>startLocal('cpu');
-$('m-2p').onclick=()=>{showM('two');merr('')};
+$('m-1p').onclick=()=>withTutorial(()=>startLocal('cpu'));
+$('m-2p').onclick=()=>withTutorial(()=>{openMenu();showM('two')});
+$('m-how').onclick=()=>startTutorial(()=>openMenu());
 $('m-local').onclick=()=>startLocal('2p');
 $('m-back').onclick=()=>{showM('main');merr('')};
 $('m-host').onclick=()=>host(0);
 $('m-cancel').onclick=()=>{leaveNet();showM('two');merr('')};
 $('code').addEventListener('input',e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z]/g,'').slice(0,4)});
 $('m-join').addEventListener('submit',e=>{e.preventDefault();join($('code').value)});
+
+/* ---------- tutorial: a short passive demo on the real cube ---------- */
+const TUT=[
+  {title:'Stack your chips',text:"Tap any tile to drop a chip. You can stack on anyone's chip, and the top chip owns the tile. Seven high and the tile locks for good.",run:async(s,go)=>{
+    spinToDir([.35,0,1]);if(!await go(900))return;
+    for(let k=0;k<MAX;k++){const p=k%2?'O':'X';put(s,0,4,p);sub(`${k+1} high · ${p} on top`);if(!await go(650))return}
+    sub('Seven high: locked. X keeps that tile.');return true}},
+  {title:'Lock a face',text:'Get three of your letter in a row on one face and the whole face is yours. No more moves there.',run:async(s,go)=>{
+    spinToDir([.2,0,1]);if(!await go(800))return;
+    put(s,0,0,'X');sub('X starts a row…');if(!await go(900))return;
+    put(s,0,1,'X');sub('X has two in a row.');if(!await go(1000))return;
+    put(s,0,1,'O');sub('O stacks on the middle to block.');if(!await go(1100))return;
+    put(s,0,1,'X');sub('X stacks right back on top.');if(!await go(1100))return;
+    put(s,0,2,'X');sub('Three in a row: X locks the Front face.');return true}},
+  {title:'Bend around the cube',text:'Lines can wrap around an edge, and the three tiles that meet at a corner count too. Make one and you choose which face to claim.',run:async(s,go)=>{
+    spinToDir([1,0,1]);if(!await go(900))return;
+    put(s,0,2,'X');if(!await go(700))return;
+    put(s,1,0,'X');if(!await go(700))return;
+    put(s,1,1,'X');sub('A wrap-around line! X can claim Front or Right…');if(!await go(1800))return;
+    choose(s,1);sub('X claims Right.');if(!await go(1400))return;
+    spinToDir([1,1,1]);sub('Now a corner, where Front, Right and Top meet.');if(!await go(1400))return;
+    put(s,4,8,'X');sub('Corner made. Right is taken, so X picks Front or Top…');if(!await go(1800))return;
+    choose(s,4);sub('X claims Top.');return true}},
+  {title:'How you win',text:'When no moves are left, whoever owns the most faces wins. Tied on faces? More of your letter showing on top wins. Still tied? More seven-high stacks. Still tied? A draw.',run:async(s,go)=>{
+    let c;do{const n=fresh();n.faces.forEach((F,f)=>{const o=[0,1,4].includes(f)?'X':'O';F.own=o;F.t=F.t.map(()=>{const h=1+Math.floor(Math.random()*3);return Array.from({length:h},(_,k)=>k===h-1?(Math.random()<.6?o:other(o)):(Math.random()<.5?'X':'O'))})});c=count(n);Object.assign(s,n)}while(c.tX===c.tO);
+    tut.spin=true;show(s);sub(`Faces are 3–3, so tiles decide: X ${c.tX}, O ${c.tO}. ${c.tX>c.tO?'X':'O'} wins.`);return true}}
+];
+function put(s,f,i,p){s.turn=p;s.pending=null;apply(s,f,i);show(s)}
+function show(s){if(tut){S=s;draw3d()}}
+function sub(t){$('tut-sub').textContent=t}
+function withTutorial(next){let seen=false;try{seen=localStorage.getItem('dttt-tut')==='1'}catch(e){}seen?next():startTutorial(next)}
+function startTutorial(next){
+  closeMenu();clearTimeout(cpuT);
+  tut={saved:S,next,step:0,spin:false};
+  $('hud').hidden=true;$('tut').hidden=false;fit();runStep(0);
+}
+async function runStep(n){
+  tut.step=n;tut.spin=false;const tok={};tut.tok=tok;
+  const st=TUT[n];$('tut-step').textContent=`Step ${n+1} of ${TUT.length}`;$('tut-title').textContent=st.title;$('tut-text').textContent=st.text;sub('');
+  $('tut-next').textContent=n===TUT.length-1?"Let's play":'Next';
+  const go=ms=>new Promise(r=>setTimeout(()=>r(!!tut&&tut.tok===tok),ms));
+  const s=fresh();show(s);
+  const done=await st.run(s,go);
+  if(done&&n<TUT.length-1&&await go(2800))runStep(n+1);
+}
+function endTutorial(){
+  if(!tut)return;const next=tut.next;S=tut.saved;tut=null;
+  try{localStorage.setItem('dttt-tut','1')}catch(e){}
+  $('tut').hidden=true;$('hud').hidden=false;lastPend='';render();fit();next&&next();
+}
+$('tut-skip').onclick=endTutorial;
+$('tut-next').onclick=()=>{if(!tut)return;if(tut.step>=TUT.length-1)endTutorial();else runStep(tut.step+1)};
 
 /* ---------- online play (PeerJS; the room creator keeps the official game, a coin flip picks X) ---------- */
 const ALPH='ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -625,7 +698,7 @@ R.setAnimationLoop((t,frame)=>{
     const r=frame.getHitTestResults(hitSrc);
     if(r.length){reticle.visible=true;reticle.matrix.fromArray(r[0].getPose(R.xr.getReferenceSpace()).transform.matrix)}else reticle.visible=false;
   }
-  if(menuOpen)tYaw+=.004;
+  if(menuOpen||(tut&&tut.spin))tYaw+=.005;
   yaw+=(tYaw-yaw)*.15;pitch+=(tPitch-pitch)*.15;spin.rotation.set(pitch,yaw,0);
   R.render(scene,cam);
 });
@@ -635,7 +708,7 @@ function start(d){
   if(!saved){try{saved=JSON.parse(localStorage.getItem('dttt-cube')||'null')}catch(e){}}
   S=saved&&saved.S&&saved.S.faces&&saved.S.faces.length===6?saved.S:fresh();
   mode=saved&&saved.mode==='cpu'?'cpu':'2p';
-  render();fit();openMenu();hudRO.observe(document.querySelector('header'));hudRO.observe($('bottom'));
+  render();fit();openMenu();hudRO.observe(document.querySelector('header'));hudRO.observe($('bottom'));hudRO.observe($('tut'));
 }
 window.claude?.hot?.snapshot?.(()=>mode==='online'?{}:{S,mode});
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
