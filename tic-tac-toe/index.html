@@ -1858,7 +1858,7 @@ const TONES=[['#2e1a0e','#43271a'],['#3a2113','#50301d'],['#26160c','#3a2316'],[
 const pickTone=()=>TONES[Math.floor(rnd(0,TONES.length))];
 const GRID=[[.3333,.0101],[.6566,.0101],[.006,.008],[.986,.008]];
 const woodMat=(t,o)=>new THREE.MeshPhysicalMaterial(Object.assign({map:t.m,bumpMap:t.m,bumpScale:.35,roughnessMap:t.rg,roughness:1,emissiveMap:t.em,emissive:0xffffff,emissiveIntensity:2.6,clearcoat:.4,clearcoatRoughness:.3,envMapIntensity:.22},o));
-{const body=new THREE.Mesh(new THREE.RoundedBoxGeometry(.99,.99,.99,6,.06),new THREE.MeshPhysicalMaterial({color:0xc4c9cf,metalness:1,roughness:.22,clearcoat:.3,clearcoatRoughness:.2,envMapIntensity:.6}));body.receiveShadow=true;spin.add(body)}
+{const body=new THREE.Mesh(new THREE.BoxGeometry(.99,.99,.99),new THREE.MeshPhysicalMaterial({color:0xc4c9cf,metalness:1,roughness:.22,clearcoat:.3,clearcoatRoughness:.2,envMapIntensity:.6}));body.receiveShadow=true;spin.add(body)}
 const TILE_TEX=Array.from({length:10},()=>woodTex(256,pickTone(),Math.floor(rnd(0,2)),null));
 const chipWood=woodTex(128,['#2e1a0e','#43271a'],0,null);
 const tileGeo=new THREE.PlaneGeometry(.3,.3);
