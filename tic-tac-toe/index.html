@@ -1794,13 +1794,32 @@ R.setPixelRatio(Math.min(devicePixelRatio,2));R.xr.enabled=true;
 R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.NoToneMapping;R.toneMappingExposure=1.15;
 R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();
-{const pm=new THREE.PMREMGenerator(R);scene.environment=pm.fromScene(new THREE.RoomEnvironment(),.04).texture;pm.dispose()}
+/* photo-studio style environment: dark room, bright softboxes and strips, warm floor bounce, so chrome has real reflections */
+function studioEnv(){
+  const sc=new THREE.Scene();
+  sc.add(new THREE.Mesh(new THREE.SphereGeometry(30,64,32),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,
+    vertexShader:'varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:'varying vec3 v;void main(){float y=v.y;vec3 top=vec3(.012,.013,.016),hor=vec3(.16,.14,.12),flo=vec3(.05,.035,.025);vec3 c=y>0.?mix(hor,top,pow(clamp(y,0.,1.),.35)):mix(hor,flo,pow(clamp(-y,0.,1.),.25));c+=vec3(.9,.8,.7)*exp(-pow((y-.02)*28.,2.))*.6;gl_FragColor=vec4(c,1.);}'})));
+  const box=(w,h,x,y,z,i,col)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color(col||0xffffff).multiplyScalar(i),side:THREE.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);sc.add(m)};
+  box(9,4.5,7,10,9,9,0xfff1de);      // key softbox, up front right
+  box(14,14,0,16,0,2.4,0xf4f6ff);    // big overhead diffuser
+  box(1.2,12,-11,2,4,7,0xe8f0ff);    // tall strip, left
+  box(1.2,12,11,2,4,5,0xffffff);     // tall strip, right
+  box(.8,9,9,1,-9,5,0xffffff);       // rim strip, back right
+  box(10,1.2,0,3,12,4,0xffffff);     // horizontal strip, front
+  box(14,2,0,-3,-14,2.2,0xffe2c0);   // low warm band behind
+  box(3,3,-6,8,-7,4,0xffffff);       // top-left fill
+  box(16,16,0,-12,0,.5,0x8a6a4a);    // floor bounce
+  for(let k=0;k<10;k++){const a=k/10*Math.PI*2+.3,r=15;box(k%2?2.2:3.6,k%3?7:10,Math.cos(a)*r,1+Math.sin(k*1.7),Math.sin(a)*r,k%2?1.2:3.4,k%3?0xffffff:0xffe6cc)} // ring of studio flats at eye level
+  const pm=new THREE.PMREMGenerator(R),t=pm.fromScene(sc,0).texture;pm.dispose();return t;
+}
+scene.environment=studioEnv();
 const bgTex=(()=>{const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d'),r=g.createRadialGradient(256,215,0,256,256,360);r.addColorStop(0,'#2e2822');r.addColorStop(.6,'#0b0b0c');r.addColorStop(1,'#060606');g.fillStyle=r;g.fillRect(0,0,512,512);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t})();
 scene.background=bgTex;
 let composer=null,bloom=null,useFX=true;
 try{
   composer=new THREE.EffectComposer(R);composer.addPass(new THREE.RenderPass(scene,null));
-  bloom=new THREE.UnrealBloomPass(new THREE.Vector2(512,512),.6,.3,.95);composer.addPass(bloom);
+  bloom=new THREE.UnrealBloomPass(new THREE.Vector2(512,512),.6,.3,1.05);composer.addPass(bloom);
   const tm=new THREE.ShaderPass(THREE.ACESFilmicToneMappingShader);tm.uniforms.exposure.value=.62;composer.addPass(tm);
   composer.addPass(new THREE.ShaderPass(THREE.GammaCorrectionShader));
 }catch(e){composer=null}
@@ -1858,11 +1877,20 @@ const TONES=[['#2e1a0e','#43271a'],['#3a2113','#50301d'],['#26160c','#3a2316'],[
 const pickTone=()=>TONES[Math.floor(rnd(0,TONES.length))];
 const GRID=[[.3333,.0101],[.6566,.0101],[.006,.008],[.986,.008]];
 const woodMat=(t,o)=>new THREE.MeshPhysicalMaterial(Object.assign({map:t.m,bumpMap:t.m,bumpScale:.35,roughnessMap:t.rg,roughness:1,emissiveMap:t.em,emissive:0xffffff,emissiveIntensity:2.6,clearcoat:.4,clearcoatRoughness:.3,envMapIntensity:.22},o));
-{const body=new THREE.Mesh(new THREE.BoxGeometry(.99,.99,.99),new THREE.MeshPhysicalMaterial({color:0xc4c9cf,metalness:1,roughness:.22,clearcoat:.3,clearcoatRoughness:.2,envMapIntensity:.6}));body.receiveShadow=true;spin.add(body)}
+const bandNormal=(()=>{const n=512,c=mkCanvas(n),g=c.getContext('2d'),im=g.createImageData(n,n),bw=n*.0455,W=(x,y)=>Math.sin(x*.035+y*.011)*.035+Math.sin(y*.041-x*.017+1.7)*.03;
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){let ax=W(x,y),ay=W(y+40,x);const L=x,Rr=n-1-x,T=y,B=n-1-y;
+    if(L<bw)ax-=(1-L/bw)*.42;if(Rr<bw)ax+=(1-Rr/bw)*.42;if(T<bw)ay+=(1-T/bw)*.42;if(B<bw)ay-=(1-B/bw)*.42;
+    const nx=Math.sin(ax),ny=Math.sin(ay),nz=Math.sqrt(Math.max(.05,1-nx*nx-ny*ny)),k=(y*n+x)*4;im.data[k]=128+nx*127;im.data[k+1]=128+ny*127;im.data[k+2]=128+nz*127;im.data[k+3]=255}
+  g.putImageData(im,0,0);return new THREE.CanvasTexture(c)})();
+const waveNormal=(()=>{const n=256,c=mkCanvas(n),g=c.getContext('2d'),im=g.createImageData(n,n),H=(x,y)=>Math.sin(x*.07+y*.021)*1.1+Math.sin(y*.083-x*.031+1.7)*.9+Math.sin((x+y)*.19)*.25+Math.sin(x*.41-y*.13)*.08;
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){const dx=H(x+1,y)-H(x-1,y),dy=H(x,y+1)-H(x,y-1),l=Math.hypot(dx,dy,4),k=(y*n+x)*4;im.data[k]=128-dx/l*127;im.data[k+1]=128-dy/l*127;im.data[k+2]=128+4/l*127;im.data[k+3]=255}
+  g.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t})();
+const chromeLux=new THREE.MeshPhysicalMaterial({color:0xf6f7f9,metalness:1,roughness:.04,envMapIntensity:1.25,normalMap:bandNormal,normalScale:new THREE.Vector2(1,1)});
+{const body=new THREE.Mesh(new THREE.BoxGeometry(.99,.99,.99),chromeLux);body.receiveShadow=true;spin.add(body)}
 const TILE_TEX=Array.from({length:10},()=>woodTex(256,pickTone(),Math.floor(rnd(0,2)),null));
 const chipWood=woodTex(128,['#2e1a0e','#43271a'],0,null);
 const tileGeo=new THREE.PlaneGeometry(.3,.3);
-const chromeMat=new THREE.MeshPhysicalMaterial({color:0xc4c9cf,metalness:1,roughness:.24,clearcoat:.3,clearcoatRoughness:.2,envMapIntensity:.55});
+const chromeMat=new THREE.MeshPhysicalMaterial({color:0xf6f7f9,metalness:1,roughness:.06,envMapIntensity:1.25});
 const inlayH=new THREE.BoxGeometry(.9,.008,.003),inlayV=new THREE.BoxGeometry(.008,.9,.003);
 const CH=.03,SEAM=.004; // tile height, neon seam
 const chipGeo=new THREE.BoxGeometry(.256,.256,CH-SEAM);
