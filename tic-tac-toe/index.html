@@ -1,43 +1,43 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"></head><body>
 <title>Dimensional tic tac toe</title>
-<meta name="claude:search" content="A 3D tic tac toe game played on all six faces of a cube, with a WebAR mode that places the cube on a real table through the phone camera. Players tap tiles to drop X and O chips, can stack on top of each other's chips up to three high, and lock a face by getting three in a row. Whoever locks the most faces wins. Plays like a Rubik's cube crossed with tic tac toe, hot-seat or against the computer.">
+<meta name="claude:search" content="A 3D tic tac toe game played on all six faces of a wooden cube with glowing neon-blue epoxy cracks, with a WebAR mode that places the cube on a real table through the phone camera. Players tap tiles to drop X and O chips, can stack on top of each other's chips up to three high, and lock a face by getting three in a row. Whoever locks the most faces wins. Plays like a Rubik's cube crossed with tic tac toe, hot-seat or against the computer.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffcf33,#1c170c);--ink:light-dark(#1d1a14,#f6efdf);--panel:light-dark(#fff8e6,#2b2414);--soft:light-dark(#efe3c4,#3a311d);--muted:light-dark(#5d5440,#c2b79c);--x:#ff4b3a;--o:#2a5cff}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:dark;--bg:#07090d;--ink:#eaf6ff;--panel:#15100b;--soft:#4a3220;--muted:#9fb6c8;--epoxy:#29c8ff;--x:#ff8a1f;--o:#4f7dff}
 html,body{height:100%}
 [hidden]{display:none!important}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Rubik,system-ui,sans-serif;overflow:hidden}
+body{margin:0;background:radial-gradient(ellipse at 50% 42%,#0f2a42 0,var(--bg) 62%) var(--bg);color:var(--ink);font:16px/1.4 Rubik,system-ui,sans-serif;overflow:hidden}
 body.ar{background:#000}
 #cam{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
 #gl{position:fixed;inset:0;width:100%;height:100%;z-index:1;touch-action:none;display:block}
 #hud{position:fixed;inset:0;z-index:2;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 12px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 12px) max(16px,env(safe-area-inset-left,0px))}
 #hud>*{pointer-events:auto;width:100%;max-width:720px;margin-inline:auto}
-.panel{background:var(--panel);border:2px solid var(--ink);border-radius:18px;padding:10px 12px;box-shadow:0 4px 0 var(--ink)}
+.panel{background:rgb(21 16 11/.92);border:1.5px solid rgb(41 200 255/.6);border-radius:18px;padding:10px 12px;box-shadow:0 0 22px rgb(41 200 255/.18),inset 0 0 14px rgb(41 200 255/.06)}
 header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-h1{font-size:clamp(20px,5vw,30px);line-height:1.05;font-weight:800;margin:0}
+h1{font-size:clamp(20px,5vw,30px);line-height:1.05;font-weight:800;margin:0;text-shadow:0 0 14px rgb(41 200 255/.55)}
 #turn{display:flex;align-items:center;gap:8px;font-weight:700}
 .chip{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;color:#fff;font-weight:800;font-size:16px}
-.cx{background:var(--x)}.co{background:var(--o)}
+.cx{background:var(--x);box-shadow:0 0 12px var(--x)}.co{background:var(--o);box-shadow:0 0 12px var(--o)}
 #msg{flex-basis:100%;margin:0;color:var(--muted);font-size:14px;min-height:1.4em}
 #score{display:flex;gap:14px;align-items:center;font-weight:700;flex-wrap:wrap;margin-bottom:8px}
 #score span{display:flex;align-items:center;gap:6px}
+#score small{color:var(--muted);font-weight:500;font-size:13px}
 #score .chip{width:24px;height:24px;font-size:13px}
 #minis{display:grid;grid-template-columns:repeat(6,minmax(0,64px));justify-content:space-between;gap:6px;margin-bottom:10px}
 .mini{all:unset;cursor:pointer;display:grid;gap:3px;text-align:center;font-size:12px;color:var(--muted);border-radius:8px;padding:3px}
-.mini:focus-visible{outline:3px solid var(--o)}
-.mini .g{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:3px;border-radius:7px;background:var(--ink);aspect-ratio:1}
+.mini:focus-visible{outline:3px solid var(--x)}
+.mini .g{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:3px;border-radius:7px;background:#1b130c;box-shadow:0 0 0 1.5px var(--epoxy),0 0 8px rgb(41 200 255/.4);aspect-ratio:1}
 .mini .g i{border-radius:2px;background:var(--soft);display:grid;place-items:center;font-style:normal;font-size:9px;font-weight:800;color:#fff}
 .mini .g i.X{background:var(--x)}.mini .g i.O{background:var(--o)}
-.mini.lockX .g{background:var(--x);box-shadow:0 0 0 2px var(--x)}.mini.lockO .g{background:var(--o);box-shadow:0 0 0 2px var(--o)}
+.mini.lockX .g{background:var(--x);box-shadow:0 0 0 1.5px var(--x),0 0 12px var(--x)}.mini.lockO .g{background:var(--o);box-shadow:0 0 0 1.5px var(--o),0 0 12px var(--o)}
 .mini.dead .g{opacity:.45}
 .row{display:flex;gap:8px;flex-wrap:wrap}
-button{font:700 15px Rubik,system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:12px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
-button.pri{background:var(--ink);color:var(--panel)}
-button:focus-visible{outline:3px solid var(--o);outline-offset:2px}
+button{font:700 15px Rubik,system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:12px;border:1.5px solid rgb(41 200 255/.7);background:rgb(41 200 255/.06);color:var(--ink);cursor:pointer}
+button.pri{background:var(--epoxy);color:#04121c;box-shadow:0 0 16px rgb(41 200 255/.5)}
+button:focus-visible{outline:3px solid var(--x);outline-offset:2px}
 button:disabled{opacity:.4}
 #arbar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:8px}
 #rules{position:fixed;inset:0;z-index:5;background:rgb(0 0 0/.45);display:grid;place-items:center;padding:16px}
@@ -83,7 +83,8 @@ button:disabled{opacity:.4}
       <li>You can stack on top of any tile, even your opponent's. The top chip owns the tile. A tile locks at three chips.</li>
       <li>Three in a row on a face locks that face for you. No more moves there.</li>
       <li>Lines don't wrap around edges.</li>
-      <li>When no moves are left, whoever locked the most faces wins. 3–3 is a tie.</li>
+      <li>When no moves are left, whoever locked the most faces wins.</li>
+      <li>Faces tied? First tiebreaker: whoever shows more of their letter on top of tiles across the whole cube. Still tied? Whoever has more locked tiles (three-high stacks) on top.</li>
     </ol>
     <p>Drag to turn the cube, pinch or scroll to zoom, tap a mini board to jump to that face. In AR, point at a table and tap to place the cube.</p>
     <button id="close" class="pri">Got it</button>
@@ -91,7 +92,7 @@ button:disabled{opacity:.4}
 </div>
 
 <script>
-window.addEventListener('error',e=>{const m=document.getElementById('msg');if(m)m.textContent='The cube could not start ('+(e.message||'3D engine failed to load')+'). Open it from a web link in Safari or Chrome.'},true);
+window.addEventListener('error',e=>{if(!(e instanceof ErrorEvent)&&!(e.target&&e.target.tagName==='SCRIPT'))return;const m=document.getElementById('msg');if(m)m.textContent='The cube could not start ('+(e.message||'3D engine failed to load')+'). Open it from a web link in Safari or Chrome.'},true);
 </script>
 <script>
 /**
@@ -118,7 +119,13 @@ const other=p=>p==='X'?'O':'X';
 const lineFor=(F,p)=>LINES.find(L=>L.every(i=>topOf(F.t[i])===p))||null;
 const open=F=>!F.own&&!F.dead;
 const moves=s=>{const m=[];s.faces.forEach((F,f)=>{if(open(F))F.t.forEach((t,i)=>{if(t.length<3)m.push([f,i])})});return m};
-const count=s=>{const c={X:0,O:0,open:0};for(const F of s.faces){if(F.own)c[F.own]++;else if(!F.dead)c.open++}return c};
+const count=s=>{const c={X:0,O:0,open:0,tX:0,tO:0,lX:0,lO:0};for(const F of s.faces){if(F.own)c[F.own]++;else if(!F.dead)c.open++;for(const t of F.t){const p=topOf(t);if(p){c['t'+p]++;if(t.length>=3)c['l'+p]++}}}return c};
+function verdict(c){
+  if(c.X!==c.O)return`${c.X>c.O?'X':'O'} wins ${Math.max(c.X,c.O)}–${Math.min(c.X,c.O)} on faces.`;
+  if(c.tX!==c.tO)return`Faces tied ${c.X}–${c.O}. ${c.tX>c.tO?'X':'O'} wins the tiebreaker on tiles, ${Math.max(c.tX,c.tO)}–${Math.min(c.tX,c.tO)}.`;
+  if(c.lX!==c.lO)return`Faces and tiles tied. ${c.lX>c.lO?'X':'O'} wins on locked tiles, ${Math.max(c.lX,c.lO)}–${Math.min(c.lX,c.lO)}.`;
+  return`Dead even: faces ${c.X}–${c.O}, tiles ${c.tX}–${c.tO}, locks ${c.lX}–${c.lO}. It's a tie.`;
+}
 function apply(s,f,i){
   const F=s.faces[f],p=s.turn;
   F.t[i].push(p);s.last=[f,i];
@@ -128,8 +135,7 @@ function apply(s,f,i){
   else if(F.t.every(t=>t.length>=3)){F.dead=true;msg=`${NAMES[f]} is full with no line. Nobody gets it.`}
   s.turn=other(p);
   if(!moves(s).length){
-    s.over=true;const c=count(s);
-    msg=c.X===c.O?`Game over: tie, ${c.X}–${c.O}.`:`Game over: ${c.X>c.O?'X':'O'} wins ${Math.max(c.X,c.O)}–${Math.min(c.X,c.O)}.`;
+    s.over=true;msg='Game over. '+verdict(count(s));
   }
   s.msg=msg;
 }
@@ -154,27 +160,87 @@ function cpuPick(s){
 const cv=$('gl');
 const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
 R.setPixelRatio(Math.min(devicePixelRatio,2));R.xr.enabled=true;
+R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.15;
 const scene=new THREE.Scene();
 const cam=new THREE.PerspectiveCamera(40,1,.01,50);
-scene.add(new THREE.HemisphereLight(0xffffff,0x6b5b3a,.95));
-const sun=new THREE.DirectionalLight(0xffffff,.75);sun.position.set(2,3,4);scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xffe2c0,0x0a2a4a,.7));
+const sun=new THREE.DirectionalLight(0xffd6a8,1.15);sun.position.set(2.5,3.5,4);scene.add(sun);
+const rim=new THREE.DirectionalLight(0x3fb8ff,.7);rim.position.set(-3,-1.5,-2);scene.add(rim);
 const anchor=new THREE.Group(),spin=new THREE.Group();scene.add(anchor);anchor.add(spin);
-spin.add(new THREE.Mesh(new THREE.BoxGeometry(.99,.99,.99),new THREE.MeshStandardMaterial({color:0x2d2820,roughness:.7})));
-const COL={X:0xff4b3a,O:0x2a5cff};
-const TILE={base:0xfff6df,full:0xe6d6b4,last:0xffd84a,X:0xffcbc4,O:0xc9d5ff,XL:0xff8a7e,OL:0x8ca5ff,dead:0x8a8577};
-const tileGeo=new THREE.BoxGeometry(.29,.29,.02);
-const chipGeo=new THREE.CylinderGeometry(.115,.115,.045,28);chipGeo.rotateX(Math.PI/2);
+
+/* procedural wood with neon epoxy cracks */
+const EPOXY='#29c8ff',EPOXY_HEX=0x29c8ff,NEON={X:0xff8a1f,O:0x4f7dff};
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const mkCanvas=n=>{const c=document.createElement('canvas');c.width=c.height=n;return c};
+function grain(g,n,tone){
+  const bg=g.createLinearGradient(0,0,n,n*.3);bg.addColorStop(0,tone[0]);bg.addColorStop(1,tone[1]);g.fillStyle=bg;g.fillRect(0,0,n,n);
+  const ph=rnd(0,6),f0=rnd(.008,.016);
+  for(let k=0;k<n/3;k++){
+    const y0=rnd(-n*.1,n*1.1),amp=rnd(2,8)*n/256;
+    g.beginPath();for(let x=0;x<=n;x+=6){const y=y0+Math.sin(x*f0+ph+k*.21)*amp+Math.sin(x*.07+k)*1.2;x?g.lineTo(x,y):g.moveTo(x,y)}
+    g.strokeStyle=Math.random()<.65?`rgba(38,16,5,${rnd(.08,.3)})`:`rgba(255,214,160,${rnd(.04,.13)})`;g.lineWidth=rnd(.5,2.4)*n/256;g.stroke();
+  }
+  if(Math.random()<.3){const kx=rnd(.2,.8)*n,ky=rnd(.2,.8)*n;for(let r=2;r<n*.1;r+=rnd(1.5,3.5)){g.beginPath();g.ellipse(kx,ky,r*2,r,0,0,7);g.strokeStyle=`rgba(40,16,4,${rnd(.15,.35)})`;g.lineWidth=1.1;g.stroke()}}
+}
+function crack(gs,n,x,y,a,len,w){
+  const pts=[[x,y]];for(let i=0;i<len;i++){a+=rnd(-.55,.55);x+=Math.cos(a)*n*.028;y+=Math.sin(a)*n*.028;pts.push([x,y])}
+  for(const[g,glow]of gs){
+    g.lineCap='round';g.lineJoin='round';
+    for(let i=1;i<pts.length;i++){
+      const t=1-i/pts.length;g.beginPath();g.moveTo(pts[i-1][0],pts[i-1][1]);g.lineTo(pts[i][0],pts[i][1]);
+      if(glow){g.shadowColor=EPOXY;g.shadowBlur=n*.035;g.strokeStyle=EPOXY;g.lineWidth=w*t+1;g.stroke();g.shadowBlur=0;g.strokeStyle='rgba(225,250,255,.95)';g.lineWidth=Math.max(.7,w*t*.35);g.stroke()}
+      else{g.strokeStyle='#0a4268';g.lineWidth=w*t+1.4;g.stroke()}
+    }
+  }
+  if(len>6&&Math.random()<.55){const j=Math.floor(len*rnd(.3,.7));crack(gs,n,pts[j][0],pts[j][1],a+rnd(-1.3,1.3),Math.floor(len*.45),w*.6)}
+}
+function woodTex(n,tone,cracks,grid){
+  const c=mkCanvas(n),e=mkCanvas(n),g=c.getContext('2d'),ge=e.getContext('2d');
+  grain(g,n,tone);ge.fillStyle='#000';ge.fillRect(0,0,n,n);
+  if(grid)for(const[g2,glow]of[[g,0],[ge,1]]){
+    g2.fillStyle=glow?EPOXY:'#0a4268';if(glow){g2.shadowColor=EPOXY;g2.shadowBlur=n*.025}
+    for(const[u,w]of grid){g2.fillRect(u*n,0,w*n,n);g2.fillRect(0,u*n,n,w*n)}
+    g2.shadowBlur=0;
+  }
+  for(let k=0;k<cracks;k++){
+    const t=rnd(.12,.88)*n,[x,y,a]=[[t,0,Math.PI/2],[n,t,Math.PI],[t,n,-Math.PI/2],[0,t,0]][Math.floor(rnd(0,4))];
+    crack([[g,0],[ge,1]],n,x,y,a+rnd(-.45,.45),Math.floor(rnd(7,18)),n*rnd(.012,.026));
+  }
+  const m=new THREE.CanvasTexture(c),em=new THREE.CanvasTexture(e);
+  m.encoding=em.encoding=THREE.sRGBEncoding;m.anisotropy=em.anisotropy=4;return{m,em};
+}
+const TONES=[['#6b3d1f','#8a5530'],['#7d4a26','#9c6236'],['#5c331a','#7a4826'],['#87573a','#a7723f'],['#6f4423','#946038']];
+const pickTone=()=>TONES[Math.floor(rnd(0,TONES.length))];
+const GRID=[[.3182,.0404],[.6414,.0404]];
+spin.add(new THREE.Mesh(new THREE.BoxGeometry(.99,.99,.99),[0,1,2,3,4,5].map(()=>{const t=woodTex(512,pickTone(),5,GRID);return new THREE.MeshStandardMaterial({map:t.m,emissiveMap:t.em,emissive:0xffffff,emissiveIntensity:1.5,roughness:.62})})));
+const TILE_TEX=Array.from({length:10},()=>woodTex(256,pickTone(),1+Math.floor(rnd(0,2)),null));
+const chipWood=woodTex(128,['#4e2a14','#6b3d1f'],0,null);
+const tileGeo=new THREE.BoxGeometry(.28,.28,.03);
+const chipGeo=new THREE.CylinderGeometry(.11,.11,.045,32);chipGeo.rotateX(Math.PI/2);
 const barGeo=new THREE.BoxGeometry(.16,.032,.012);
 const ringGeo=new THREE.TorusGeometry(.055,.016,10,28);
-const chipMat={X:new THREE.MeshStandardMaterial({color:COL.X,roughness:.45}),O:new THREE.MeshStandardMaterial({color:COL.O,roughness:.45})};
-const white=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.4});
+const lineGeo=new THREE.BoxGeometry(1,.035,.02);
+const woodTop=new THREE.MeshStandardMaterial({map:chipWood.m,roughness:.55});
+const chipMats={},neonBasic={};
+for(const p of['X','O']){
+  chipMats[p]=[new THREE.MeshBasicMaterial({color:NEON[p],toneMapped:false}),woodTop,woodTop];
+  neonBasic[p]=new THREE.MeshBasicMaterial({color:NEON[p],toneMapped:false});
+}
+const haloTex=(()=>{const c=mkCanvas(64),g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,.9)');r.addColorStop(.35,'rgba(255,255,255,.35)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
+const haloMat={};for(const p of['X','O'])haloMat[p]=new THREE.SpriteMaterial({map:haloTex,color:NEON[p],blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.85,toneMapped:false});
+const aura=new THREE.Sprite(new THREE.SpriteMaterial({map:haloTex,color:EPOXY_HEX,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.22,toneMapped:false}));
+aura.scale.setScalar(3.4);aura.position.z=-.9;scene.add(aura);
+const lastFrame=new THREE.Group();{const lm=new THREE.MeshBasicMaterial({color:0xdff8ff,toneMapped:false});
+  for(const s of[1,-1]){const h=new THREE.Mesh(new THREE.BoxGeometry(.3,.012,.006),lm);h.position.y=s*.146;lastFrame.add(h);const v=new THREE.Mesh(new THREE.BoxGeometry(.012,.3,.006),lm);v.position.x=s*.146;lastFrame.add(v)}}
 const FACE_TX=[[0,0,.5,0,0],[.5,0,0,0,Math.PI/2],[0,0,-.5,0,Math.PI],[-.5,0,0,0,-Math.PI/2],[0,.5,0,-Math.PI/2,0],[0,-.5,0,Math.PI/2,0]];
 const faces=FACE_TX.map(([x,y,z,rx,ry],f)=>{
   const g=new THREE.Group();g.position.set(x,y,z);g.rotation.set(rx,ry,0);spin.add(g);
   const tiles=[];
   for(let i=0;i<9;i++){
-    const m=new THREE.Mesh(tileGeo,new THREE.MeshStandardMaterial({color:TILE.base,roughness:.8}));
-    m.position.set((i%3-1)*.32,(1-Math.floor(i/3))*.32,.01);m.userData={f,i};g.add(m);tiles.push(m);
+    const tx=TILE_TEX[(f*9+i*7)%TILE_TEX.length];
+    const m=new THREE.Mesh(tileGeo,new THREE.MeshStandardMaterial({map:tx.m,emissiveMap:tx.em,emissive:EPOXY_HEX,emissiveIntensity:1.5,roughness:.6}));
+    m.rotation.z=Math.floor(rnd(0,4))*Math.PI/2;
+    m.position.set((i%3-1)*.32,(1-Math.floor(i/3))*.32,.015);m.userData={f,i};g.add(m);tiles.push(m);
   }
   const chips=new THREE.Group();g.add(chips);
   return{g,tiles,chips};
@@ -185,24 +251,30 @@ function draw3d(){
   faces.forEach(({tiles,chips},f)=>{
     const F=S.faces[f];chips.clear();
     tiles.forEach((m,i)=>{
-      const t=F.t[i];
-      let c=TILE.base;
-      if(F.dead)c=TILE.dead;
-      else if(F.own)c=F.line.includes(i)?TILE[F.own+'L']:TILE[F.own];
-      else if(S.last&&S.last[0]===f&&S.last[1]===i)c=TILE.last;
-      else if(t.length>=3)c=TILE.full;
-      m.material.color.setHex(c);pickables.push(m);
+      const t=F.t[i],mt=m.material,win=F.own&&F.line.includes(i);
+      mt.color.setHex(0xffffff);mt.emissive.setHex(EPOXY_HEX);mt.emissiveIntensity=1.5;
+      if(F.dead){mt.color.setHex(0x5a5a5a);mt.emissive.setHex(0x1d3c55);mt.emissiveIntensity=.6}
+      else if(F.own){mt.emissive.setHex(NEON[F.own]);mt.emissiveIntensity=win?2.8:1.7;if(win)mt.color.setHex(F.own==='X'?0xffd9b8:0xc9d6ff)}
+      else if(t.length>=3)mt.color.setHex(0xb39c86);
+      pickables.push(m);
       t.forEach((p,k)=>{
-        const ch=new THREE.Mesh(chipGeo,chipMat[p]);
-        ch.position.set(m.position.x,m.position.y,.0425+k*.05);ch.userData={f,i};chips.add(ch);pickables.push(ch);
+        const ch=new THREE.Mesh(chipGeo,chipMats[p]);
+        ch.position.set(m.position.x,m.position.y,.0525+k*.05);ch.userData={f,i};chips.add(ch);pickables.push(ch);
         if(k===t.length-1){
-          const z=ch.position.z+.026;
-          if(p==='X')[1,-1].forEach(s=>{const b=new THREE.Mesh(barGeo,white);b.position.set(ch.position.x,ch.position.y,z);b.rotation.z=s*Math.PI/4;chips.add(b)});
-          else{const o=new THREE.Mesh(ringGeo,white);o.position.set(ch.position.x,ch.position.y,z);chips.add(o)}
+          const z=ch.position.z+.024;
+          if(p==='X')[1,-1].forEach(s=>{const b=new THREE.Mesh(barGeo,neonBasic.X);b.position.set(ch.position.x,ch.position.y,z);b.rotation.z=s*Math.PI/4;chips.add(b)});
+          else{const o=new THREE.Mesh(ringGeo,neonBasic.O);o.position.set(ch.position.x,ch.position.y,z);chips.add(o)}
+          const h=new THREE.Sprite(haloMat[p]);h.scale.setScalar(.36);h.position.set(ch.position.x,ch.position.y,z+.012);chips.add(h);
         }
       });
     });
+    if(F.own){
+      const a=tiles[F.line[0]].position,c=tiles[F.line[2]].position,bar=new THREE.Mesh(lineGeo,neonBasic[F.own]);
+      bar.position.set((a.x+c.x)/2,(a.y+c.y)/2,.24);bar.rotation.z=Math.atan2(c.y-a.y,c.x-a.x);bar.scale.x=Math.hypot(c.x-a.x,c.y-a.y)+.22;chips.add(bar);
+    }
   });
+  if(S.last&&!S.faces[S.last[0]].own){const F=faces[S.last[0]],m=F.tiles[S.last[1]];F.chips.add(lastFrame);lastFrame.position.set(m.position.x,m.position.y,.032);lastFrame.visible=true}
+  else lastFrame.visible=false;
 }
 
 /* ---------- view control ---------- */
@@ -272,7 +344,7 @@ function render(){
   $('tlabel').textContent=S.over?'game over':mode==='cpu'&&S.turn==='O'?'CPU thinking…':'to move';
   say(S.msg);
   const c=count(S);
-  $('score').innerHTML=`<span><i class="chip cx">X</i>${c.X} face${c.X===1?'':'s'}</span><span><i class="chip co">O</i>${c.O} face${c.O===1?'':'s'}</span><span>${c.open} open</span>`;
+  $('score').innerHTML=`<span><i class="chip cx">X</i>${c.X} face${c.X===1?'':'s'}</span><span><i class="chip co">O</i>${c.O} face${c.O===1?'':'s'}</span><span>${c.open} open</span><small>Tiles ${c.tX}–${c.tO} · Locks ${c.lX}–${c.lO}</small>`;
   $('minis').innerHTML=S.faces.map((F,f)=>`<button class="mini ${F.own?'lock'+F.own:''} ${F.dead?'dead':''}" data-f="${f}" aria-label="Turn to ${NAMES[f]}"><span class="g">${F.t.map(t=>`<i class="${topOf(t)||''}">${t.length>1?t.length:''}</i>`).join('')}</span>${NAMES[f]}</button>`).join('');
   $('undo').disabled=!hist.length;
   $('mode').textContent=mode==='cpu'?'vs CPU':'2 players';
@@ -295,7 +367,7 @@ $('close').onclick=()=>{$('rules').hidden=true};
 /* ---------- AR ---------- */
 const hud=$('hud'),vid=$('cam');
 let xrSes=null,hitSrc=null,placed=false,camStream=null;
-const reticle=new THREE.Mesh(new THREE.RingGeometry(.06,.08,32).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xffcf33}));
+const reticle=new THREE.Mesh(new THREE.RingGeometry(.06,.08,32).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x29c8ff}));
 reticle.matrixAutoUpdate=false;reticle.visible=false;scene.add(reticle);
 const ctrl=R.xr.getController(0);scene.add(ctrl);
 const tmp=new THREE.Matrix4();
@@ -317,9 +389,9 @@ async function startAR(){
     try{
       const ses=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test'],optionalFeatures:['dom-overlay'],domOverlay:{root:hud}});
       R.xr.setReferenceSpaceType('local');await R.xr.setSession(ses);xrSes=ses;
-      anchor.scale.setScalar(.22);anchor.visible=false;placed=false;
+      anchor.scale.setScalar(.22);anchor.visible=false;placed=false;aura.visible=false;
       const vs=await ses.requestReferenceSpace('viewer');hitSrc=await ses.requestHitTestSource({space:vs});
-      ses.addEventListener('end',()=>{xrSes=null;hitSrc=null;reticle.visible=false;anchor.scale.setScalar(1);anchor.position.set(0,0,0);anchor.rotation.set(0,0,0);anchor.visible=true;arUI(false);fit();render()});
+      ses.addEventListener('end',()=>{xrSes=null;hitSrc=null;reticle.visible=false;anchor.scale.setScalar(1);anchor.position.set(0,0,0);anchor.rotation.set(0,0,0);anchor.visible=true;aura.visible=true;arUI(false);fit();render()});
       arUI(true);say('Point at a table, then tap the yellow ring to place the cube.');return;
     }catch(e){}
   }
