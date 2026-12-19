@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"></head><body>
 <title>Dimensional tic tac toe</title>
-<meta name="claude:search" content="A 3D tic tac toe game played on all six faces of a wooden cube with glowing neon-blue epoxy cracks, solo, pass-and-play or online with a 4-letter room code, with a WebAR mode that places the cube on a real table through the phone camera. Players tap tiles to drop X and O chips, can stack on top of each other's chips up to seven high, and lock a face by getting three in a row, including lines that wrap around edges and corners. Whoever locks the most faces wins. Plays like a Rubik's cube crossed with tic tac toe, hot-seat or against the computer.">
+<meta name="claude:search" content="A 3D tic tac toe game played on all six faces of a wooden cube with glowing neon-blue epoxy cracks, solo, pass-and-play or online with a 4-letter room code, with a WebAR mode that places the cube on a real table through the phone camera. Players tap tiles to drop square X and O tiles that snap on with a magnetic click, can stack on top of each other's chips up to seven high, and lock a face by getting three in a row, including lines that wrap around edges and corners. Whoever locks the most faces wins. Plays like a Rubik's cube crossed with tic tac toe, hot-seat or against the computer.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&display=swap" rel="stylesheet">
@@ -56,10 +56,18 @@ button:disabled{opacity:.4}
 #tut p{margin:0 0 8px}
 #tut-sub{color:var(--epoxy);font-weight:700;min-height:1.4em}
 #tut .row{justify-content:space-between;margin-top:6px}
+#splash{position:fixed;inset:0;z-index:5;display:grid;align-content:end;justify-items:center;padding:0 16px calc(env(safe-area-inset-bottom,0px) + 9vh);text-align:center;cursor:pointer;transition:opacity .5s}
+#splash.out{opacity:0}
+#splash h1{font-size:clamp(38px,11vw,64px);line-height:1;margin:0;opacity:0;transform:translateY(14px);animation:rise .8s 1.1s ease-out forwards;text-shadow:0 0 18px rgb(41 200 255/.8),0 0 42px rgb(41 200 255/.45)}
+#splash h1 span{display:block;font-size:.5em;letter-spacing:.06em;color:var(--epoxy)}
+#splash p{margin:14px 0 0;color:var(--muted);font-size:14px;opacity:0;animation:rise .6s 1.9s ease-out forwards}
+@keyframes rise{to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#splash h1,#splash p{animation-duration:.01s;animation-delay:0s}}
 #room{flex-basis:100%;margin:0;font-size:13px;color:var(--epoxy)}
 #menu{position:fixed;inset:0;z-index:4;display:grid;place-items:center;padding:16px;background:rgb(4 6 10/.55)}
 #menu .panel{width:100%;max-width:400px;padding:22px 20px;text-align:center}
 #menu h2{margin:0 0 4px;font-size:clamp(28px,8vw,40px);line-height:1.05;text-shadow:0 0 18px rgb(41 200 255/.6)}
+#menu h2 span{display:block;font-size:.5em;letter-spacing:.06em;color:var(--epoxy)}
 #menu .sub{margin:0 0 18px;color:var(--muted)}
 .stack{display:grid;gap:10px}
 .stack button{min-height:54px;font-size:17px}
@@ -102,6 +110,8 @@ button:disabled{opacity:.4}
   </section>
 </div>
 
+<div id="splash" hidden><h1><span>Dimensional</span>Tic Tac Toe</h1><p>Tap to skip</p></div>
+
 <div id="tut" hidden>
   <div class="panel" role="dialog" aria-label="How to play">
     <p class="step" id="tut-step">Step 1 of 4</p>
@@ -114,13 +124,14 @@ button:disabled{opacity:.4}
 
 <div id="menu" hidden>
   <div class="panel" role="dialog" aria-label="Game menu">
-    <h2>Dimensional Tic Tac Toe</h2>
+    <h2><span>Dimensional</span>Tic Tac Toe</h2>
     <p class="sub">Tic tac toe on every face of the cube.</p>
     <div id="m-main" class="stack">
       <button id="m-cont" class="pri" hidden>Continue game</button>
       <button id="m-1p">1 player<small>vs the computer</small></button>
       <button id="m-2p">2 players</button>
       <button id="m-how" class="ghost">How to play</button>
+      <button id="m-sound" class="ghost">Sound: on</button>
     </div>
     <div id="m-two" class="stack" hidden>
       <button id="m-host" class="pri">Create online room<small>get a 4-letter code to share</small></button>
@@ -253,6 +264,25 @@ function cpuPick(s){
   return pick;
 }
 
+/* ---------- sound: magnetic click on placement, chime when a face is won ---------- */
+let actx=null,sound=true;try{sound=localStorage.getItem('dttt-sound')!=='off'}catch(e){}
+function audio(){try{if(!actx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;actx=new C()}if(actx.state==='suspended')actx.resume();return actx}catch(e){return null}}
+addEventListener('pointerdown',()=>{if(sound)audio()},{once:true,capture:true});
+function click(delay){
+  if(!sound)return;const a=audio();if(!a)return;const t=a.currentTime+(delay||0);
+  const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.setValueAtTime(210,t);o.frequency.exponentialRampToValueAtTime(80,t+.08);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.55,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+.12);o.connect(g).connect(a.destination);o.start(t);o.stop(t+.14);
+  const n=a.createBufferSource(),buf=a.createBuffer(1,Math.floor(a.sampleRate*.03),a.sampleRate),d=buf.getChannelData(0);
+  for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,6);
+  n.buffer=buf;const bp=a.createBiquadFilter();bp.type='bandpass';bp.frequency.value=3200;bp.Q.value=1.2;const g2=a.createGain();g2.gain.value=.7;n.connect(bp).connect(g2).connect(a.destination);n.start(t);
+  const o2=a.createOscillator(),g3=a.createGain();o2.type='triangle';o2.frequency.setValueAtTime(1850,t);g3.gain.setValueAtTime(.0001,t);g3.gain.exponentialRampToValueAtTime(.1,t+.002);g3.gain.exponentialRampToValueAtTime(.0001,t+.09);o2.connect(g3).connect(a.destination);o2.start(t);o2.stop(t+.1);
+  setTimeout(()=>{try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}},(delay||0)*1000);
+}
+function chime(delay){
+  if(!sound)return;const a=audio();if(!a)return;const t=a.currentTime+(delay||0);
+  [[660,0],[990,.08],[1320,.16]].forEach(([f,dl])=>{const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t+dl);g.gain.exponentialRampToValueAtTime(.16,t+dl+.01);g.gain.exponentialRampToValueAtTime(.0001,t+dl+.4);o.connect(g).connect(a.destination);o.start(t+dl);o.stop(t+dl+.45)});
+}
+
 /* ---------- 3D ---------- */
 const cv=$('gl');
 const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
@@ -313,14 +343,14 @@ spin.add(new THREE.Mesh(new THREE.BoxGeometry(.99,.99,.99),[0,1,2,3,4,5].map(()=
 const TILE_TEX=Array.from({length:10},()=>woodTex(256,pickTone(),1+Math.floor(rnd(0,2)),null));
 const chipWood=woodTex(128,['#2e1a0e','#43271a'],0,null);
 const tileGeo=new THREE.BoxGeometry(.28,.28,.03);
-const chipGeo=new THREE.CylinderGeometry(.11,.11,.03,32);chipGeo.rotateX(Math.PI/2);
+const chipGeo=new THREE.BoxGeometry(.25,.25,.03);
 const barGeo=new THREE.BoxGeometry(.16,.032,.012);
 const ringGeo=new THREE.TorusGeometry(.055,.016,10,28);
 const lineGeo=new THREE.BoxGeometry(1,.035,.02);
 const woodTop=new THREE.MeshStandardMaterial({map:chipWood.m,roughness:.55});
 const chipMats={},neonBasic={};
 for(const p of['X','O']){
-  chipMats[p]=[new THREE.MeshBasicMaterial({color:NEON[p],toneMapped:false}),woodTop,woodTop];
+  {const nm=new THREE.MeshBasicMaterial({color:NEON[p],toneMapped:false});chipMats[p]=[nm,nm,nm,nm,woodTop,woodTop]}
   neonBasic[p]=new THREE.MeshBasicMaterial({color:NEON[p],toneMapped:false});
 }
 const haloTex=(()=>{const c=mkCanvas(64),g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,.9)');r.addColorStop(.35,'rgba(255,255,255,.35)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
@@ -343,8 +373,15 @@ const faces=FACE_TX.map(([x,y,z,rx,ry],f)=>{
   return{g,tiles,chips};
 });
 let pickables=[];
+let animKey='',ownKey='',anim=null;
+const lastKey=s=>s&&s.last?`${s.last[0]},${s.last[1]},${s.faces[s.last[0]].t[s.last[1]].length}`:'';
+const ownsOf=s=>s.faces.map(F=>F.own||'-').join('');
 function draw3d(){
   pickables=[];
+  const lk=lastKey(S),isNew=lk&&lk!==animKey;animKey=lk;
+  const ok=ownsOf(S),newOwn=ownKey&&ok!==ownKey&&[...ok].some((c,k)=>c!=='-'&&ownKey[k]==='-');ownKey=ok;
+  if(isNew&&!splash)click(.11);
+  if(newOwn&&!splash)chime(.2);
   faces.forEach(({tiles,chips},f)=>{
     const F=S.faces[f];chips.clear();
     tiles.forEach((m,i)=>{
@@ -359,10 +396,11 @@ function draw3d(){
         const ch=new THREE.Mesh(chipGeo,chipMats[p]);
         ch.position.set(m.position.x,m.position.y,.046+k*.034);ch.userData={f,i};chips.add(ch);pickables.push(ch);
         if(k===t.length-1){
-          const z=ch.position.z+.017;
+          const z=ch.position.z+.017,before=chips.children.length-1;
           if(p==='X')[1,-1].forEach(s=>{const b=new THREE.Mesh(barGeo,neonBasic.X);b.position.set(ch.position.x,ch.position.y,z);b.rotation.z=s*Math.PI/4;chips.add(b)});
           else{const o=new THREE.Mesh(ringGeo,neonBasic.O);o.position.set(ch.position.x,ch.position.y,z);chips.add(o)}
           const h=new THREE.Sprite(haloMat[p]);h.scale.setScalar(.36);h.position.set(ch.position.x,ch.position.y,z+.012);chips.add(h);
+          if(isNew&&S.last[0]===f&&S.last[1]===i)anim={objs:chips.children.slice(before).map(o=>[o,o.position.z]),t0:performance.now()};
         }
       });
     });
@@ -387,7 +425,7 @@ function spinToDir(d){const h=Math.hypot(d[0],d[2]);if(h<1e-6&&Math.abs(d[1])<1e
 let lastPend='';
 function fit(){
   const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;
-  const tc=$('tut'),on=!tc.hidden,top=on?16:document.querySelector('header').getBoundingClientRect().bottom,bot=on?tc.getBoundingClientRect().top:$('bottom').getBoundingClientRect().top;
+  const tc=$('tut'),on=!tc.hidden,hh=$('hud').hidden,top=on?16:hh?0:document.querySelector('header').getBoundingClientRect().bottom,bot=on?tc.getBoundingClientRect().top:hh?h*.78:$('bottom').getBoundingClientRect().top;
   const free=Math.max(160,bot-top),tn=2*Math.tan(THREE.MathUtils.degToRad(20)),size=2.2;
   const d=Math.max(size*h/(.92*free*tn),size/(.92*tn*cam.aspect));
   cam.position.set(0,0,d*zoom);cam.lookAt(0,0,0);
@@ -426,9 +464,9 @@ function pick(){
 }
 
 /* ---------- turns ---------- */
-let net=null,tut=null;
+let net=null,tut=null,splash=null;
 function play(f,i,by){
-  if(tut)return;
+  if(tut||splash)return;
   if(S.over)return say('Game over. Start a new game.');
   if(S.pending)return say(`${S.pending.p} must pick a face to claim first.`);
   if(mode==='cpu'&&S.turn==='O'&&by!=='cpu')return;
@@ -492,7 +530,7 @@ $('minis').addEventListener('click',e=>{const b=e.target.closest('.mini');if(b)s
 $('undo').onclick=()=>{
   clearTimeout(cpuT);if(!hist.length||mode==='online')return;S=hist.pop();
   if(mode==='cpu'&&S.turn==='O'&&hist.length)S=hist.pop();
-  render();
+  animKey=lastKey(S);ownKey=ownsOf(S);render();
 };
 $('new').onclick=newGame;
 $('claimbtns').addEventListener('click',e=>{const b=e.target.closest('button[data-f]');if(b)pickClaim(+b.dataset.f)});
@@ -510,6 +548,8 @@ $('menub').onclick=openMenu;
 $('m-cont').onclick=closeMenu;
 $('m-1p').onclick=()=>withTutorial(()=>startLocal('cpu'));
 $('m-2p').onclick=()=>withTutorial(()=>{openMenu();showM('two')});
+const sndLbl=()=>{$('m-sound').textContent='Sound: '+(sound?'on':'off')};sndLbl();
+$('m-sound').onclick=()=>{sound=!sound;try{localStorage.setItem('dttt-sound',sound?'on':'off')}catch(e){}sndLbl();if(sound)click(0)};
 $('m-how').onclick=()=>startTutorial(()=>openMenu());
 $('m-local').onclick=()=>startLocal('2p');
 $('m-back').onclick=()=>{showM('main');merr('')};
@@ -517,6 +557,24 @@ $('m-host').onclick=()=>host(0);
 $('m-cancel').onclick=()=>{leaveNet();showM('two');merr('')};
 $('code').addEventListener('input',e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z]/g,'').slice(0,4)});
 $('m-join').addEventListener('submit',e=>{e.preventDefault();join($('code').value)});
+
+/* ---------- splash: a few seconds of eye candy on launch ---------- */
+function runSplash(next){
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const saved=S,demo=fresh();splash={t0:performance.now(),next,saved};
+  $('hud').hidden=true;$('splash').hidden=false;$('splash').classList.remove('out');S=demo;fit();draw3d();
+  const spots=[];for(const f of[0,1,4])for(let i=0;i<9;i++)spots.push([f,i]);spots.sort(()=>Math.random()-.5);
+  let k=0;const drop=()=>{if(!splash||splash.saved!==saved||k>=16)return;const[f,i]=spots[k];demo.faces[f].t[i].push(k%2?'O':'X');if(Math.random()<.3)demo.faces[f].t[i].push(k%2?'X':'O');demo.last=[f,i];k++;draw3d();splash.dt=setTimeout(drop,95)};
+  splash.dt=setTimeout(drop,reduce?0:600);
+  splash.end=setTimeout(endSplash,reduce?900:3600);
+}
+function endSplash(){
+  if(!splash)return;const sp=splash;splash=null;clearTimeout(sp.dt);clearTimeout(sp.end);
+  anchor.scale.setScalar(1);aura.material.opacity=.22;S=sp.saved;animKey=lastKey(S);ownKey=ownsOf(S);
+  $('splash').classList.add('out');setTimeout(()=>{$('splash').hidden=true},500);
+  $('hud').hidden=false;yaw=tYaw=-.55;pitch=tPitch=.45;render();fit();sp.next&&sp.next();
+}
+$('splash').addEventListener('click',endSplash);
 
 /* ---------- tutorial: a short passive demo on the real cube ---------- */
 const TUT=[
@@ -545,7 +603,7 @@ const TUT=[
     tut.spin=true;show(s);sub(`Faces are 3–3, so tiles decide: X ${c.tX}, O ${c.tO}. ${c.tX>c.tO?'X':'O'} wins.`);return true}}
 ];
 function put(s,f,i,p){s.turn=p;s.pending=null;apply(s,f,i);show(s)}
-function show(s){if(tut){S=s;draw3d()}}
+function show(s){if(tut){if(S!==s){S=s;animKey=lastKey(s);ownKey=ownsOf(s)}draw3d()}}
 function sub(t){$('tut-sub').textContent=t}
 function withTutorial(next){let seen=false;try{seen=localStorage.getItem('dttt-tut')==='1'}catch(e){}seen?next():startTutorial(next)}
 function startTutorial(next){
@@ -565,7 +623,7 @@ async function runStep(n){
 function endTutorial(){
   if(!tut)return;const next=tut.next;S=tut.saved;tut=null;
   try{localStorage.setItem('dttt-tut','1')}catch(e){}
-  $('tut').hidden=true;$('hud').hidden=false;lastPend='';render();fit();next&&next();
+  $('tut').hidden=true;$('hud').hidden=false;lastPend='';animKey=lastKey(S);ownKey=ownsOf(S);render();fit();next&&next();
 }
 $('tut-skip').onclick=endTutorial;
 $('tut-next').onclick=()=>{if(!tut)return;if(tut.step>=TUT.length-1)endTutorial();else runStep(tut.step+1)};
@@ -698,6 +756,12 @@ R.setAnimationLoop((t,frame)=>{
     const r=frame.getHitTestResults(hitSrc);
     if(r.length){reticle.visible=true;reticle.matrix.fromArray(r[0].getPose(R.xr.getReferenceSpace()).transform.matrix)}else reticle.visible=false;
   }
+  if(anim){const p=(performance.now()-anim.t0)/130;let off=0;
+    if(p<1)off=.14*(1-p*p);else if(p<2.2){const q=(p-1)/1.2;off=-.007*Math.sin(q*Math.PI)*(1-q)}
+    for(const[o,z]of anim.objs)o.position.z=z+off;if(p>=2.2)anim=null}
+  if(splash){const e=(performance.now()-splash.t0)/1000,a=Math.min(1,e/1.1),b=Math.min(1,e/2);
+    const back=1+2.2*Math.pow(a-1,3)+1.2*Math.pow(a-1,2);anchor.scale.setScalar(Math.max(.01,back));
+    tYaw=yaw=-.55+Math.pow(1-b,3)*9;tPitch=pitch=.45+Math.pow(1-b,3)*.6;aura.material.opacity=.22+.25*Math.max(0,1-Math.abs(e-1.6))}
   if(menuOpen||(tut&&tut.spin))tYaw+=.005;
   yaw+=(tYaw-yaw)*.15;pitch+=(tPitch-pitch)*.15;spin.rotation.set(pitch,yaw,0);
   R.render(scene,cam);
@@ -708,7 +772,7 @@ function start(d){
   if(!saved){try{saved=JSON.parse(localStorage.getItem('dttt-cube')||'null')}catch(e){}}
   S=saved&&saved.S&&saved.S.faces&&saved.S.faces.length===6?saved.S:fresh();
   mode=saved&&saved.mode==='cpu'?'cpu':'2p';
-  render();fit();openMenu();hudRO.observe(document.querySelector('header'));hudRO.observe($('bottom'));hudRO.observe($('tut'));
+  animKey=lastKey(S);ownKey=ownsOf(S);render();fit();runSplash(openMenu);hudRO.observe(document.querySelector('header'));hudRO.observe($('bottom'));hudRO.observe($('tut'));
 }
 window.claude?.hot?.snapshot?.(()=>mode==='online'?{}:{S,mode});
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
