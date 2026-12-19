@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"></head><body>
 <title>Dimensional tic tac toe</title>
-<meta name="claude:search" content="A 3D tic tac toe game played on all six faces of a wooden cube with glowing neon-blue epoxy cracks, solo, pass-and-play or online with a 4-letter room code, with a WebAR mode that places the cube on a real table through the phone camera. Players tap tiles to drop X and O chips, can stack on top of each other's chips up to eight high, and lock a face by getting three in a row. Whoever locks the most faces wins. Plays like a Rubik's cube crossed with tic tac toe, hot-seat or against the computer.">
+<meta name="claude:search" content="A 3D tic tac toe game played on all six faces of a wooden cube with glowing neon-blue epoxy cracks, solo, pass-and-play or online with a 4-letter room code, with a WebAR mode that places the cube on a real table through the phone camera. Players tap tiles to drop X and O chips, can stack on top of each other's chips up to seven high, and lock a face by getting three in a row. Whoever locks the most faces wins. Plays like a Rubik's cube crossed with tic tac toe, hot-seat or against the computer.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&display=swap" rel="stylesheet">
@@ -122,13 +122,13 @@ button:disabled{opacity:.4}
     <ol>
       <li>The cube has six faces, each a 3×3 tic tac toe board.</li>
       <li>On your turn, drop your chip on any open tile on any face.</li>
-      <li>You can stack on top of any tile, even your opponent's. The top chip owns the tile. A tile locks at eight chips.</li>
+      <li>You can stack on top of any tile, even your opponent's. The top chip owns the tile. A tile locks at seven chips.</li>
       <li>Three in a row on a face locks that face for you. No more moves there.</li>
       <li>Lines don't wrap around edges.</li>
       <li>When no moves are left, whoever locked the most faces wins.</li>
-      <li>Faces tied? First tiebreaker: whoever shows more of their letter on top of tiles across the whole cube. Still tied? Whoever has more locked tiles (eight-high stacks) on top.</li>
+      <li>Faces tied? First tiebreaker: whoever shows more of their letter on top of tiles across the whole cube. Still tied? Whoever has more locked tiles (seven-high stacks) on top.</li>
     </ol>
-    <p>Online: one player creates a room and reads out the 4-letter code; the other taps Join and enters it. The room creator plays X.</p>
+    <p>Online: one player creates a room and reads out the 4-letter code; the other taps Join and enters it. A coin flip picks who plays X for the first game (X moves first), and sides swap every new game.</p>
     <p>Drag to turn the cube, pinch or scroll to zoom, tap a mini board to jump to that face. In AR, point at a table and tap to place the cube.</p>
     <button id="close" class="pri">Got it</button>
   </div>
@@ -149,7 +149,7 @@ window.addEventListener('error',e=>{if(!(e instanceof ErrorEvent)&&!(e.target&&e
 <script>
 {
 if(!window.THREE)throw new Error('3D engine did not load');
-const MAX=8; // chips needed to lock a tile
+const MAX=7; // chips needed to lock a tile
 const NAMES=['Front','Right','Back','Left','Top','Bottom'];
 const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
 const $=id=>document.getElementById(id);
@@ -382,10 +382,10 @@ function play(f,i,by){
   if(F.own)return say(`${NAMES[f]} is locked by ${F.own}.`);
   if(F.dead)return say(`${NAMES[f]} is full.`);
   if(F.t[i].length>=MAX)return say(`That tile is locked at ${MAX} chips.`);
-  if(mode==='online'&&net.role==='O'){net.conn.send({t:'move',f,i});return}
+  if(mode==='online'&&!net.host){net.conn.send({t:'move',f,i});return}
   hist.push(clone(S));if(hist.length>200)hist.shift();
   apply(S,f,i);render();
-  if(mode==='online')send({t:'state',S});
+  if(mode==='online')sendState();
   if(mode==='cpu'&&S.turn==='O'&&!S.over){clearTimeout(cpuT);cpuT=setTimeout(()=>{const m=cpuPick(S);if(m)play(m[0],m[1],'cpu')},550)}
 }
 function say(t){$('msg').textContent=t}
@@ -409,8 +409,8 @@ function render(){
 function newGame(){
   clearTimeout(cpuT);
   if(mode==='online'&&net){
-    if(net.role==='O'){if(net.open)net.conn.send({t:'new'});return say('Asked X to start a new game.')}
-    hist=[];S=fresh();S.msg='New game. X moves first.';render();send({t:'state',S});return;
+    if(!net.host){if(net.open)net.conn.send({t:'new'});return say('Asked the other player to start a new game.')}
+    net.role=other(net.role);hist=[];S=fresh();S.msg='New game. Sides swapped. X moves first.';render();sendState();return;
   }
   hist=[];S=fresh();render();
 }
@@ -442,7 +442,7 @@ $('m-cancel').onclick=()=>{leaveNet();showM('two');merr('')};
 $('code').addEventListener('input',e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z]/g,'').slice(0,4)});
 $('m-join').addEventListener('submit',e=>{e.preventDefault();join($('code').value)});
 
-/* ---------- online play (PeerJS, host is X and keeps the official game) ---------- */
+/* ---------- online play (PeerJS; the room creator keeps the official game, a coin flip picks X) ---------- */
 const ALPH='ABCDEFGHJKLMNPQRSTUVWXYZ';
 const code4=()=>Array.from({length:4},()=>ALPH[Math.floor(Math.random()*ALPH.length)]).join('');
 let peerLib=null;
@@ -458,6 +458,7 @@ function netErr(e){
   return'Online play hit a problem'+(t?' ('+t+')':'')+'. Try again.';
 }
 function send(d){if(net&&net.open)try{net.conn.send(d)}catch(e){}}
+function sendState(){if(net&&net.host)send({t:'state',S,you:other(net.role)})}
 function leaveNet(){if(!net)return;const n=net;net=null;try{n.conn&&n.conn.close()}catch(e){}try{n.peer&&n.peer.destroy()}catch(e){}if(mode==='online')mode='2p'}
 function cleanState(x){
   if(!x||!Array.isArray(x.faces)||x.faces.length!==6||(x.turn!=='X'&&x.turn!=='O'))return null;
@@ -479,9 +480,9 @@ function wire(conn){
   conn.on('open',()=>{if(net&&net.conn===conn){net.open=true;render()}});
   conn.on('data',d=>{
     if(!net||net.conn!==conn||!d||typeof d!=='object')return;
-    if(d.t==='state'&&net.role==='O'){const c=cleanState(d.S);if(c){S=c;hist=[];mode='online';if(menuOpen)closeMenu();render()}}
-    else if(d.t==='move'&&net.role==='X'){if(S.turn==='O'&&Number.isInteger(d.f)&&Number.isInteger(d.i)&&d.f>=0&&d.f<6&&d.i>=0&&d.i<9)play(d.f,d.i,'remote')}
-    else if(d.t==='new'&&net.role==='X'){newGame()}
+    if(d.t==='state'&&!net.host){const c=cleanState(d.S);if(c&&(d.you==='X'||d.you==='O')){S=c;net.role=d.you;hist=[];mode='online';if(menuOpen)closeMenu();render()}}
+    else if(d.t==='move'&&net.host){if(S.turn===other(net.role)&&Number.isInteger(d.f)&&Number.isInteger(d.i)&&d.f>=0&&d.f<6&&d.i>=0&&d.i<9)play(d.f,d.i,'remote')}
+    else if(d.t==='new'&&net.host){newGame()}
     else if(d.t==='full'){merr('That room already has two players.')}
   });
   conn.on('close',()=>{if(!net||net.conn!==conn)return;net.open=false;if(mode==='online'){S.msg='The other player left. Open the menu to start a new game.';render()}});
@@ -489,7 +490,7 @@ function wire(conn){
 async function host(tries){
   leaveNet();showM('wait');merr('');$('roomcode').textContent='····';$('m-status').textContent='Connecting…';
   try{await loadPeer()}catch(e){showM('two');return merr(e.message)}
-  const code=code4(),peer=new Peer('dttt-'+code),me={peer,role:'X',code,open:false,conn:null};net=me;
+  const code=code4(),peer=new Peer('dttt-'+code),me={peer,host:true,role:'X',code,open:false,conn:null};net=me;
   peer.on('open',()=>{if(net!==me)return;$('roomcode').textContent=code;$('m-status').textContent='Read this code to player 2. Waiting for them to join…'});
   peer.on('error',e=>{if(net!==me)return;if(e.type==='unavailable-id'&&tries<4){return host(tries+1)}if(e.type==='peer-unavailable')return;merr(netErr(e))});
   peer.on('disconnected',()=>{if(net===me&&!me.open)try{peer.reconnect()}catch(e){}});
@@ -497,7 +498,7 @@ async function host(tries){
     if(net!==me)return;
     if(me.conn&&me.open){conn.on('open',()=>{conn.send({t:'full'});setTimeout(()=>conn.close(),400)});return}
     wire(conn);
-    conn.on('open',()=>{if(net!==me)return;mode='online';hist=[];S=fresh();S.msg=`Room ${code} connected. X moves first.`;closeMenu();render();send({t:'state',S})});
+    conn.on('open',()=>{if(net!==me)return;me.role=Math.random()<.5?'X':'O';mode='online';hist=[];S=fresh();S.msg=`Room ${code} connected. Coin flip done: X moves first.`;closeMenu();render();sendState()});
   });
 }
 async function join(raw){
@@ -505,7 +506,7 @@ async function join(raw){
   if(code.length!==4)return merr('Enter the 4-letter room code.');
   leaveNet();merr('Joining room '+code+'…');$('m-joinb').disabled=true;
   try{await loadPeer()}catch(e){$('m-joinb').disabled=false;return merr(e.message)}
-  const peer=new Peer(),me={peer,role:'O',code,open:false,conn:null};net=me;
+  const peer=new Peer(),me={peer,host:false,role:'O',code,open:false,conn:null};net=me;
   const fail=t=>{if(net!==me)return;$('m-joinb').disabled=false;merr(t);leaveNet()};
   const timer=setTimeout(()=>{if(net===me&&!me.open)fail("Couldn't reach room "+code+'. Check the code, or have player 1 create a new room.')},15000);
   peer.on('open',()=>{if(net!==me)return;wire(peer.connect('dttt-'+code,{reliable:true}));me.conn.on('open',()=>{clearTimeout(timer);$('m-joinb').disabled=false;merr('')})});
