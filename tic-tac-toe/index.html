@@ -1,11 +1,11 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"></head><body>
 <title>Dimensional tic tac toe</title>
-<meta name="claude:search" content="A 3D tic tac toe game played on all six faces of a wooden cube with glowing neon-blue epoxy cracks, with a WebAR mode that places the cube on a real table through the phone camera. Players tap tiles to drop X and O chips, can stack on top of each other's chips up to three high, and lock a face by getting three in a row. Whoever locks the most faces wins. Plays like a Rubik's cube crossed with tic tac toe, hot-seat or against the computer.">
+<meta name="claude:search" content="A 3D tic tac toe game played on all six faces of a wooden cube with glowing neon-blue epoxy cracks, solo, pass-and-play or online with a 4-letter room code, with a WebAR mode that places the cube on a real table through the phone camera. Players tap tiles to drop X and O chips, can stack on top of each other's chips up to eight high, and lock a face by getting three in a row. Whoever locks the most faces wins. Plays like a Rubik's cube crossed with tic tac toe, hot-seat or against the computer.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#07090d;--ink:#eaf6ff;--panel:#15100b;--soft:#4a3220;--muted:#9fb6c8;--epoxy:#29c8ff;--x:#ff8a1f;--o:#4f7dff}
+:root{color-scheme:dark;--bg:#07090d;--ink:#eaf6ff;--panel:#15100b;--soft:#4a3220;--muted:#9fb6c8;--epoxy:#29c8ff;--x:#3d7bff;--o:#ff8a1f}
 html,body{height:100%}
 [hidden]{display:none!important}
 *{box-sizing:border-box;min-width:0}
@@ -29,7 +29,7 @@ h1{font-size:clamp(20px,5vw,30px);line-height:1.05;font-weight:800;margin:0;text
 #minis{display:grid;grid-template-columns:repeat(6,minmax(0,64px));justify-content:space-between;gap:6px;margin-bottom:10px}
 .mini{all:unset;cursor:pointer;display:grid;gap:3px;text-align:center;font-size:12px;color:var(--muted);border-radius:8px;padding:3px}
 .mini:focus-visible{outline:3px solid var(--x)}
-.mini .g{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:3px;border-radius:7px;background:#1b130c;box-shadow:0 0 0 1.5px var(--epoxy),0 0 8px rgb(41 200 255/.4);aspect-ratio:1}
+.mini .g{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:2px;padding:3px;border-radius:7px;background:#1b130c;box-shadow:0 0 0 1.5px var(--epoxy),0 0 8px rgb(41 200 255/.4);aspect-ratio:1}
 .mini .g i{border-radius:2px;background:var(--soft);display:grid;place-items:center;font-style:normal;font-size:9px;font-weight:800;color:#fff}
 .mini .g i.X{background:var(--x)}.mini .g i.O{background:var(--o)}
 .mini.lockX .g{background:var(--x);box-shadow:0 0 0 1.5px var(--x),0 0 12px var(--x)}.mini.lockO .g{background:var(--o);box-shadow:0 0 0 1.5px var(--o),0 0 12px var(--o)}
@@ -46,6 +46,22 @@ button:disabled{opacity:.4}
 #rules ol{padding-left:20px;margin:0 0 12px}
 #rules li{margin-bottom:6px}
 #rules p{color:var(--muted);font-size:14px;margin:0 0 12px}
+#room{flex-basis:100%;margin:0;font-size:13px;color:var(--epoxy)}
+#menu{position:fixed;inset:0;z-index:4;display:grid;place-items:center;padding:16px;background:rgb(4 6 10/.55)}
+#menu .panel{width:100%;max-width:400px;padding:22px 20px;text-align:center}
+#menu h2{margin:0 0 4px;font-size:clamp(28px,8vw,40px);line-height:1.05;text-shadow:0 0 18px rgb(41 200 255/.6)}
+#menu .sub{margin:0 0 18px;color:var(--muted)}
+.stack{display:grid;gap:10px}
+.stack button{min-height:54px;font-size:17px}
+.stack small{display:block;font-weight:500;font-size:13px;color:var(--muted)}
+.stack button.pri small{color:#04121c}
+.ghost{border-color:transparent;background:none}
+.joinrow{display:flex;gap:8px}
+.joinrow input{flex:1;min-height:54px;border-radius:12px;border:1.5px solid rgb(41 200 255/.7);background:#0b0f14;color:var(--ink);font:800 22px Rubik,system-ui,sans-serif;letter-spacing:.3em;text-align:center;text-transform:uppercase}
+.joinrow input:focus-visible{outline:3px solid var(--x)}
+#roomcode{font-size:56px;font-weight:800;letter-spacing:.18em;color:var(--epoxy);text-shadow:0 0 22px rgb(41 200 255/.7)}
+#m-wait p{margin:0;color:var(--muted)}
+.err{color:#ff9d8a;margin:12px 0 0;min-height:1.2em;font-size:14px}
 @media(max-width:420px){button{padding:0 10px;font-size:14px}}
 </style>
 
@@ -56,6 +72,7 @@ button:disabled{opacity:.4}
   <header class="panel">
     <h1>Dimensional Tic Tac Toe</h1>
     <div id="turn"><span class="chip cx" id="tchip">X</span><span id="tlabel">to move</span></div>
+    <p id="room" hidden></p>
     <p id="msg">Loading the cube… If this never changes, open the game from a web link in Safari or Chrome. File previews don't run it.</p>
   </header>
   <section class="panel" id="bottom">
@@ -66,12 +83,37 @@ button:disabled{opacity:.4}
     <div id="minis"></div>
     <div class="row">
       <button id="ar" class="pri">View in AR</button>
-      <button id="mode">2 players</button>
+      <button id="menub">Menu</button>
       <button id="undo">Undo</button>
       <button id="new">New game</button>
       <button id="help">Rules</button>
     </div>
   </section>
+</div>
+
+<div id="menu" hidden>
+  <div class="panel" role="dialog" aria-label="Game menu">
+    <h2>Dimensional Tic Tac Toe</h2>
+    <p class="sub">Tic tac toe on every face of the cube.</p>
+    <div id="m-main" class="stack">
+      <button id="m-cont" class="pri" hidden>Continue game</button>
+      <button id="m-1p">1 player<small>vs the computer</small></button>
+      <button id="m-2p">2 players</button>
+    </div>
+    <div id="m-two" class="stack" hidden>
+      <button id="m-host" class="pri">Create online room<small>get a 4-letter code to share</small></button>
+      <form id="m-join" class="joinrow"><input id="code" maxlength="4" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" aria-label="Room code"><button type="submit" id="m-joinb">Join</button></form>
+      <button id="m-local">Same phone<small>pass and play</small></button>
+      <button id="m-back" class="ghost">Back</button>
+    </div>
+    <div id="m-wait" class="stack" hidden>
+      <p>Room code</p>
+      <div id="roomcode">····</div>
+      <p id="m-status">Connecting…</p>
+      <button id="m-cancel" class="ghost">Cancel</button>
+    </div>
+    <p id="m-err" class="err" role="status"></p>
+  </div>
 </div>
 
 <div id="rules" hidden>
@@ -80,12 +122,13 @@ button:disabled{opacity:.4}
     <ol>
       <li>The cube has six faces, each a 3×3 tic tac toe board.</li>
       <li>On your turn, drop your chip on any open tile on any face.</li>
-      <li>You can stack on top of any tile, even your opponent's. The top chip owns the tile. A tile locks at three chips.</li>
+      <li>You can stack on top of any tile, even your opponent's. The top chip owns the tile. A tile locks at eight chips.</li>
       <li>Three in a row on a face locks that face for you. No more moves there.</li>
       <li>Lines don't wrap around edges.</li>
       <li>When no moves are left, whoever locked the most faces wins.</li>
-      <li>Faces tied? First tiebreaker: whoever shows more of their letter on top of tiles across the whole cube. Still tied? Whoever has more locked tiles (three-high stacks) on top.</li>
+      <li>Faces tied? First tiebreaker: whoever shows more of their letter on top of tiles across the whole cube. Still tied? Whoever has more locked tiles (eight-high stacks) on top.</li>
     </ol>
+    <p>Online: one player creates a room and reads out the 4-letter code; the other taps Join and enters it. The room creator plays X.</p>
     <p>Drag to turn the cube, pinch or scroll to zoom, tap a mini board to jump to that face. In AR, point at a table and tap to place the cube.</p>
     <button id="close" class="pri">Got it</button>
   </div>
@@ -106,6 +149,7 @@ window.addEventListener('error',e=>{if(!(e instanceof ErrorEvent)&&!(e.target&&e
 <script>
 {
 if(!window.THREE)throw new Error('3D engine did not load');
+const MAX=8; // chips needed to lock a tile
 const NAMES=['Front','Right','Back','Left','Top','Bottom'];
 const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
 const $=id=>document.getElementById(id);
@@ -118,8 +162,8 @@ const clone=s=>JSON.parse(JSON.stringify(s));
 const other=p=>p==='X'?'O':'X';
 const lineFor=(F,p)=>LINES.find(L=>L.every(i=>topOf(F.t[i])===p))||null;
 const open=F=>!F.own&&!F.dead;
-const moves=s=>{const m=[];s.faces.forEach((F,f)=>{if(open(F))F.t.forEach((t,i)=>{if(t.length<3)m.push([f,i])})});return m};
-const count=s=>{const c={X:0,O:0,open:0,tX:0,tO:0,lX:0,lO:0};for(const F of s.faces){if(F.own)c[F.own]++;else if(!F.dead)c.open++;for(const t of F.t){const p=topOf(t);if(p){c['t'+p]++;if(t.length>=3)c['l'+p]++}}}return c};
+const moves=s=>{const m=[];s.faces.forEach((F,f)=>{if(open(F))F.t.forEach((t,i)=>{if(t.length<MAX)m.push([f,i])})});return m};
+const count=s=>{const c={X:0,O:0,open:0,tX:0,tO:0,lX:0,lO:0};for(const F of s.faces){if(F.own)c[F.own]++;else if(!F.dead)c.open++;for(const t of F.t){const p=topOf(t);if(p){c['t'+p]++;if(t.length>=MAX)c['l'+p]++}}}return c};
 function verdict(c){
   if(c.X!==c.O)return`${c.X>c.O?'X':'O'} wins ${Math.max(c.X,c.O)}–${Math.min(c.X,c.O)} on faces.`;
   if(c.tX!==c.tO)return`Faces tied ${c.X}–${c.O}. ${c.tX>c.tO?'X':'O'} wins the tiebreaker on tiles, ${Math.max(c.tX,c.tO)}–${Math.min(c.tX,c.tO)}.`;
@@ -132,7 +176,7 @@ function apply(s,f,i){
   const L=lineFor(F,p);
   let msg=`${p} played ${NAMES[f]}${F.t[i].length>1?' (stacked to '+F.t[i].length+')':''}.`;
   if(L){F.own=p;F.line=L;msg=`${p} locked the ${NAMES[f]} face!`}
-  else if(F.t.every(t=>t.length>=3)){F.dead=true;msg=`${NAMES[f]} is full with no line. Nobody gets it.`}
+  else if(F.t.every(t=>t.length>=MAX)){F.dead=true;msg=`${NAMES[f]} is full with no line. Nobody gets it.`}
   s.turn=other(p);
   if(!moves(s).length){
     s.over=true;msg='Game over. '+verdict(count(s));
@@ -150,7 +194,7 @@ function cpuPick(s){
     sc+=threats(n,me)*15;
     if(before===op)sc+=4;
     if(i===4)sc+=2;
-    if(n.faces[f].t[i].length===3)sc+=5;
+    if(n.faces[f].t[i].length===MAX)sc+=5;
     if(sc>best){best=sc;pick=[f,i]}
   }
   return pick;
@@ -169,7 +213,7 @@ const rim=new THREE.DirectionalLight(0x3fb8ff,.7);rim.position.set(-3,-1.5,-2);s
 const anchor=new THREE.Group(),spin=new THREE.Group();scene.add(anchor);anchor.add(spin);
 
 /* procedural wood with neon epoxy cracks */
-const EPOXY='#29c8ff',EPOXY_HEX=0x29c8ff,NEON={X:0xff8a1f,O:0x4f7dff};
+const EPOXY='#29c8ff',EPOXY_HEX=0x29c8ff,NEON={X:0x3d7bff,O:0xff8a1f};
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const mkCanvas=n=>{const c=document.createElement('canvas');c.width=c.height=n;return c};
 function grain(g,n,tone){
@@ -216,7 +260,7 @@ spin.add(new THREE.Mesh(new THREE.BoxGeometry(.99,.99,.99),[0,1,2,3,4,5].map(()=
 const TILE_TEX=Array.from({length:10},()=>woodTex(256,pickTone(),1+Math.floor(rnd(0,2)),null));
 const chipWood=woodTex(128,['#2e1a0e','#43271a'],0,null);
 const tileGeo=new THREE.BoxGeometry(.28,.28,.03);
-const chipGeo=new THREE.CylinderGeometry(.11,.11,.045,32);chipGeo.rotateX(Math.PI/2);
+const chipGeo=new THREE.CylinderGeometry(.11,.11,.03,32);chipGeo.rotateX(Math.PI/2);
 const barGeo=new THREE.BoxGeometry(.16,.032,.012);
 const ringGeo=new THREE.TorusGeometry(.055,.016,10,28);
 const lineGeo=new THREE.BoxGeometry(1,.035,.02);
@@ -254,14 +298,14 @@ function draw3d(){
       const t=F.t[i],mt=m.material,win=F.own&&F.line.includes(i);
       mt.color.setHex(0xffffff);mt.emissive.setHex(EPOXY_HEX);mt.emissiveIntensity=1.5;
       if(F.dead){mt.color.setHex(0x5a5a5a);mt.emissive.setHex(0x1d3c55);mt.emissiveIntensity=.6}
-      else if(F.own){mt.emissive.setHex(NEON[F.own]);mt.emissiveIntensity=win?2.8:1.7;if(win)mt.color.setHex(F.own==='X'?0xffd9b8:0xc9d6ff)}
-      else if(t.length>=3)mt.color.setHex(0xb39c86);
+      else if(F.own){mt.emissive.setHex(NEON[F.own]);mt.emissiveIntensity=win?2.8:1.7;if(win)mt.color.setHex(F.own==='X'?0xc9d6ff:0xffd9b8)}
+      else if(t.length>=MAX)mt.color.setHex(0xb39c86);
       pickables.push(m);
       t.forEach((p,k)=>{
         const ch=new THREE.Mesh(chipGeo,chipMats[p]);
-        ch.position.set(m.position.x,m.position.y,.0525+k*.05);ch.userData={f,i};chips.add(ch);pickables.push(ch);
+        ch.position.set(m.position.x,m.position.y,.046+k*.034);ch.userData={f,i};chips.add(ch);pickables.push(ch);
         if(k===t.length-1){
-          const z=ch.position.z+.024;
+          const z=ch.position.z+.017;
           if(p==='X')[1,-1].forEach(s=>{const b=new THREE.Mesh(barGeo,neonBasic.X);b.position.set(ch.position.x,ch.position.y,z);b.rotation.z=s*Math.PI/4;chips.add(b)});
           else{const o=new THREE.Mesh(ringGeo,neonBasic.O);o.position.set(ch.position.x,ch.position.y,z);chips.add(o)}
           const h=new THREE.Sprite(haloMat[p]);h.scale.setScalar(.36);h.position.set(ch.position.x,ch.position.y,z+.012);chips.add(h);
@@ -270,7 +314,7 @@ function draw3d(){
     });
     if(F.own){
       const a=tiles[F.line[0]].position,c=tiles[F.line[2]].position,bar=new THREE.Mesh(lineGeo,neonBasic[F.own]);
-      bar.position.set((a.x+c.x)/2,(a.y+c.y)/2,.24);bar.rotation.z=Math.atan2(c.y-a.y,c.x-a.x);bar.scale.x=Math.hypot(c.x-a.x,c.y-a.y)+.22;chips.add(bar);
+      bar.position.set((a.x+c.x)/2,(a.y+c.y)/2,.06+MAX*.034);bar.rotation.z=Math.atan2(c.y-a.y,c.x-a.x);bar.scale.x=Math.hypot(c.x-a.x,c.y-a.y)+.22;chips.add(bar);
     }
   });
   if(S.last&&!S.faces[S.last[0]].own){const F=faces[S.last[0]],m=F.tiles[S.last[1]];F.chips.add(lastFrame);lastFrame.position.set(m.position.x,m.position.y,.032);lastFrame.visible=true}
@@ -288,7 +332,7 @@ function spinTo(f){
 function fit(){
   const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;
   const top=document.querySelector('header').getBoundingClientRect().bottom,bot=$('bottom').getBoundingClientRect().top;
-  const free=Math.max(160,bot-top),tn=2*Math.tan(THREE.MathUtils.degToRad(20)),size=1.9;
+  const free=Math.max(160,bot-top),tn=2*Math.tan(THREE.MathUtils.degToRad(20)),size=2.2;
   const d=Math.max(size*h/(.92*free*tn),size/(.92*tn*cam.aspect));
   cam.position.set(0,0,d*zoom);cam.lookAt(0,0,0);
   cam.setViewOffset(w,h,0,-((top+bot)/2-h/2),w,h);cam.updateProjectionMatrix();
@@ -326,43 +370,147 @@ function pick(){
 }
 
 /* ---------- turns ---------- */
-function play(f,i,byCpu){
+let net=null;
+function play(f,i,by){
   if(S.over)return say('Game over. Start a new game.');
-  if(mode==='cpu'&&S.turn==='O'&&!byCpu)return;
+  if(mode==='cpu'&&S.turn==='O'&&by!=='cpu')return;
+  if(mode==='online'&&by!=='remote'){
+    if(!net||!net.open)return say('Waiting for the other player to connect.');
+    if(S.turn!==net.role)return say(`Waiting for ${S.turn} to move.`);
+  }
   const F=S.faces[f];
   if(F.own)return say(`${NAMES[f]} is locked by ${F.own}.`);
   if(F.dead)return say(`${NAMES[f]} is full.`);
-  if(F.t[i].length>=3)return say('That tile is locked at three chips.');
+  if(F.t[i].length>=MAX)return say(`That tile is locked at ${MAX} chips.`);
+  if(mode==='online'&&net.role==='O'){net.conn.send({t:'move',f,i});return}
   hist.push(clone(S));if(hist.length>200)hist.shift();
   apply(S,f,i);render();
-  if(mode==='cpu'&&S.turn==='O'&&!S.over){clearTimeout(cpuT);cpuT=setTimeout(()=>{const m=cpuPick(S);if(m)play(m[0],m[1],true)},550)}
+  if(mode==='online')send({t:'state',S});
+  if(mode==='cpu'&&S.turn==='O'&&!S.over){clearTimeout(cpuT);cpuT=setTimeout(()=>{const m=cpuPick(S);if(m)play(m[0],m[1],'cpu')},550)}
 }
 function say(t){$('msg').textContent=t}
 function render(){
   draw3d();
   $('tchip').textContent=S.turn;$('tchip').className='chip c'+S.turn.toLowerCase();
-  $('tlabel').textContent=S.over?'game over':mode==='cpu'&&S.turn==='O'?'CPU thinking…':'to move';
+  let lbl='to move';
+  if(S.over)lbl='game over';
+  else if(mode==='cpu'&&S.turn==='O')lbl='CPU thinking…';
+  else if(mode==='online'&&net)lbl=S.turn===net.role?'your move':'their move';
+  $('tlabel').textContent=lbl;
   say(S.msg);
+  $('room').hidden=!(mode==='online'&&net);
+  if(mode==='online'&&net)$('room').textContent=`Online · room ${net.code} · you are ${net.role}${net.open?'':' · disconnected'}`;
   const c=count(S);
   $('score').innerHTML=`<span><i class="chip cx">X</i>${c.X} face${c.X===1?'':'s'}</span><span><i class="chip co">O</i>${c.O} face${c.O===1?'':'s'}</span><span>${c.open} open</span><small>Tiles ${c.tX}–${c.tO} · Locks ${c.lX}–${c.lO}</small>`;
   $('minis').innerHTML=S.faces.map((F,f)=>`<button class="mini ${F.own?'lock'+F.own:''} ${F.dead?'dead':''}" data-f="${f}" aria-label="Turn to ${NAMES[f]}"><span class="g">${F.t.map(t=>`<i class="${topOf(t)||''}">${t.length>1?t.length:''}</i>`).join('')}</span>${NAMES[f]}</button>`).join('');
-  $('undo').disabled=!hist.length;
-  $('mode').textContent=mode==='cpu'?'vs CPU':'2 players';
-  try{localStorage.setItem('dttt-cube',JSON.stringify({S,mode}))}catch(e){}
+  $('undo').disabled=!hist.length||mode==='online';
+  if(mode!=='online')try{localStorage.setItem('dttt-cube',JSON.stringify({S,mode}))}catch(e){}
+}
+function newGame(){
+  clearTimeout(cpuT);
+  if(mode==='online'&&net){
+    if(net.role==='O'){if(net.open)net.conn.send({t:'new'});return say('Asked X to start a new game.')}
+    hist=[];S=fresh();S.msg='New game. X moves first.';render();send({t:'state',S});return;
+  }
+  hist=[];S=fresh();render();
 }
 $('minis').addEventListener('click',e=>{const b=e.target.closest('.mini');if(b)spinTo(+b.dataset.f)});
 $('undo').onclick=()=>{
-  clearTimeout(cpuT);if(!hist.length)return;S=hist.pop();
+  clearTimeout(cpuT);if(!hist.length||mode==='online')return;S=hist.pop();
   if(mode==='cpu'&&S.turn==='O'&&hist.length)S=hist.pop();
   render();
 };
-$('new').onclick=()=>{clearTimeout(cpuT);hist=[];S=fresh();render()};
-$('mode').onclick=()=>{
-  mode=mode==='cpu'?'2p':'cpu';render();
-  if(mode==='cpu'&&S.turn==='O'&&!S.over)cpuT=setTimeout(()=>{const m=cpuPick(S);if(m)play(m[0],m[1],true)},400);
-};
+$('new').onclick=newGame;
 $('help').onclick=()=>{$('rules').hidden=false;$('close').focus()};
 $('close').onclick=()=>{$('rules').hidden=true};
+
+/* ---------- menu ---------- */
+let menuOpen=false;
+function showM(w){for(const k of['main','two','wait'])$('m-'+k).hidden=k!==w}
+function merr(t){$('m-err').textContent=t||''}
+function openMenu(){menuOpen=true;showM('main');merr('');$('m-cont').hidden=!(S&&S.last&&!S.over)&&!(mode==='online'&&net&&net.open);$('menu').hidden=false}
+function closeMenu(){menuOpen=false;$('menu').hidden=true}
+function startLocal(m){leaveNet();mode=m;hist=[];S=fresh();closeMenu();render()}
+$('menub').onclick=openMenu;
+$('m-cont').onclick=closeMenu;
+$('m-1p').onclick=()=>startLocal('cpu');
+$('m-2p').onclick=()=>{showM('two');merr('')};
+$('m-local').onclick=()=>startLocal('2p');
+$('m-back').onclick=()=>{showM('main');merr('')};
+$('m-host').onclick=()=>host(0);
+$('m-cancel').onclick=()=>{leaveNet();showM('two');merr('')};
+$('code').addEventListener('input',e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z]/g,'').slice(0,4)});
+$('m-join').addEventListener('submit',e=>{e.preventDefault();join($('code').value)});
+
+/* ---------- online play (PeerJS, host is X and keeps the official game) ---------- */
+const ALPH='ABCDEFGHJKLMNPQRSTUVWXYZ';
+const code4=()=>Array.from({length:4},()=>ALPH[Math.floor(Math.random()*ALPH.length)]).join('');
+let peerLib=null;
+function loadPeer(){
+  if(window.Peer)return Promise.resolve();
+  return peerLib||(peerLib=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';sc.onload=res;sc.onerror=()=>{peerLib=null;rej(new Error('Could not load online play. Check your internet connection.'))};document.head.appendChild(sc)}));
+}
+function netErr(e){
+  const t=e&&e.type;
+  if(t==='peer-unavailable')return'No room with that code. Check it and try again.';
+  if(t==='browser-incompatible'||t==='webrtc')return"Online play can't run here. Open the game from its GitHub Pages link.";
+  if(t==='network'||t==='server-error'||t==='socket-error'||t==='socket-closed')return"Couldn't reach the online play server. Check your connection and try again.";
+  return'Online play hit a problem'+(t?' ('+t+')':'')+'. Try again.';
+}
+function send(d){if(net&&net.open)try{net.conn.send(d)}catch(e){}}
+function leaveNet(){if(!net)return;const n=net;net=null;try{n.conn&&n.conn.close()}catch(e){}try{n.peer&&n.peer.destroy()}catch(e){}if(mode==='online')mode='2p'}
+function cleanState(x){
+  if(!x||!Array.isArray(x.faces)||x.faces.length!==6||(x.turn!=='X'&&x.turn!=='O'))return null;
+  const P=v=>v==='X'||v==='O',I=(v,n)=>Number.isInteger(v)&&v>=0&&v<n;
+  const faces=[];
+  for(const F of x.faces){
+    if(!F||!Array.isArray(F.t)||F.t.length!==9)return null;
+    const t=F.t.map(st=>Array.isArray(st)&&st.length<=MAX&&st.every(P)?st.slice():null);
+    if(t.includes(null))return null;
+    const line=Array.isArray(F.line)&&F.line.length===3&&F.line.every(v=>I(v,9))?F.line.slice():null;
+    const own=P(F.own)&&line?F.own:null;
+    faces.push({t,own,line:own?line:null,dead:F.dead===true});
+  }
+  const last=Array.isArray(x.last)&&I(x.last[0],6)&&I(x.last[1],9)?[x.last[0],x.last[1]]:null;
+  return{faces,turn:x.turn,msg:String(x.msg||'').slice(0,200),over:x.over===true,last};
+}
+function wire(conn){
+  net.conn=conn;
+  conn.on('open',()=>{if(net&&net.conn===conn){net.open=true;render()}});
+  conn.on('data',d=>{
+    if(!net||net.conn!==conn||!d||typeof d!=='object')return;
+    if(d.t==='state'&&net.role==='O'){const c=cleanState(d.S);if(c){S=c;hist=[];mode='online';if(menuOpen)closeMenu();render()}}
+    else if(d.t==='move'&&net.role==='X'){if(S.turn==='O'&&Number.isInteger(d.f)&&Number.isInteger(d.i)&&d.f>=0&&d.f<6&&d.i>=0&&d.i<9)play(d.f,d.i,'remote')}
+    else if(d.t==='new'&&net.role==='X'){newGame()}
+    else if(d.t==='full'){merr('That room already has two players.')}
+  });
+  conn.on('close',()=>{if(!net||net.conn!==conn)return;net.open=false;if(mode==='online'){S.msg='The other player left. Open the menu to start a new game.';render()}});
+}
+async function host(tries){
+  leaveNet();showM('wait');merr('');$('roomcode').textContent='····';$('m-status').textContent='Connecting…';
+  try{await loadPeer()}catch(e){showM('two');return merr(e.message)}
+  const code=code4(),peer=new Peer('dttt-'+code),me={peer,role:'X',code,open:false,conn:null};net=me;
+  peer.on('open',()=>{if(net!==me)return;$('roomcode').textContent=code;$('m-status').textContent='Read this code to player 2. Waiting for them to join…'});
+  peer.on('error',e=>{if(net!==me)return;if(e.type==='unavailable-id'&&tries<4){return host(tries+1)}if(e.type==='peer-unavailable')return;merr(netErr(e))});
+  peer.on('disconnected',()=>{if(net===me&&!me.open)try{peer.reconnect()}catch(e){}});
+  peer.on('connection',conn=>{
+    if(net!==me)return;
+    if(me.conn&&me.open){conn.on('open',()=>{conn.send({t:'full'});setTimeout(()=>conn.close(),400)});return}
+    wire(conn);
+    conn.on('open',()=>{if(net!==me)return;mode='online';hist=[];S=fresh();S.msg=`Room ${code} connected. X moves first.`;closeMenu();render();send({t:'state',S})});
+  });
+}
+async function join(raw){
+  const code=String(raw).toUpperCase().replace(/[^A-Z]/g,'');
+  if(code.length!==4)return merr('Enter the 4-letter room code.');
+  leaveNet();merr('Joining room '+code+'…');$('m-joinb').disabled=true;
+  try{await loadPeer()}catch(e){$('m-joinb').disabled=false;return merr(e.message)}
+  const peer=new Peer(),me={peer,role:'O',code,open:false,conn:null};net=me;
+  const fail=t=>{if(net!==me)return;$('m-joinb').disabled=false;merr(t);leaveNet()};
+  const timer=setTimeout(()=>{if(net===me&&!me.open)fail("Couldn't reach room "+code+'. Check the code, or have player 1 create a new room.')},15000);
+  peer.on('open',()=>{if(net!==me)return;wire(peer.connect('dttt-'+code,{reliable:true}));me.conn.on('open',()=>{clearTimeout(timer);$('m-joinb').disabled=false;merr('')})});
+  peer.on('error',e=>{clearTimeout(timer);fail(netErr(e))});
+}
 
 /* ---------- AR ---------- */
 const hud=$('hud'),vid=$('cam');
@@ -415,6 +563,7 @@ R.setAnimationLoop((t,frame)=>{
     const r=frame.getHitTestResults(hitSrc);
     if(r.length){reticle.visible=true;reticle.matrix.fromArray(r[0].getPose(R.xr.getReferenceSpace()).transform.matrix)}else reticle.visible=false;
   }
+  if(menuOpen)tYaw+=.004;
   yaw+=(tYaw-yaw)*.15;pitch+=(tPitch-pitch)*.15;spin.rotation.set(pitch,yaw,0);
   R.render(scene,cam);
 });
@@ -424,11 +573,11 @@ function start(d){
   if(!saved){try{saved=JSON.parse(localStorage.getItem('dttt-cube')||'null')}catch(e){}}
   S=saved&&saved.S&&saved.S.faces&&saved.S.faces.length===6?saved.S:fresh();
   mode=saved&&saved.mode==='cpu'?'cpu':'2p';
-  render();fit();hudRO.observe(document.querySelector('header'));hudRO.observe($('bottom'));
+  render();fit();openMenu();hudRO.observe(document.querySelector('header'));hudRO.observe($('bottom'));
 }
-window.claude?.hot?.snapshot?.(()=>({S,mode}));
+window.claude?.hot?.snapshot?.(()=>mode==='online'?{}:{S,mode});
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
-window.__t={fresh,apply,moves,count,cpuPick,lineFor,clone};
+window.__t={fresh,apply,moves,count,cpuPick,lineFor,clone,play,get S(){return S}};
 if('serviceWorker' in navigator&&location.hostname.endsWith('github.io'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
