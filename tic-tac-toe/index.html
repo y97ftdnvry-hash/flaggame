@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"></head><body>
 <title>Dimensional tic tac toe</title>
-<meta name="claude:search" content="A 3D tic tac toe game played on all six faces of a wooden cube with glowing neon-blue epoxy cracks, solo, pass-and-play or online with a 4-letter room code, with a WebAR mode that places the cube on a real table through the phone camera. Players tap tiles to drop X and O chips, can stack on top of each other's chips up to seven high, and lock a face by getting three in a row. Whoever locks the most faces wins. Plays like a Rubik's cube crossed with tic tac toe, hot-seat or against the computer.">
+<meta name="claude:search" content="A 3D tic tac toe game played on all six faces of a wooden cube with glowing neon-blue epoxy cracks, solo, pass-and-play or online with a 4-letter room code, with a WebAR mode that places the cube on a real table through the phone camera. Players tap tiles to drop X and O chips, can stack on top of each other's chips up to seven high, and lock a face by getting three in a row, including lines that wrap around edges and corners. Whoever locks the most faces wins. Plays like a Rubik's cube crossed with tic tac toe, hot-seat or against the computer.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&display=swap" rel="stylesheet">
@@ -46,6 +46,9 @@ button:disabled{opacity:.4}
 #rules ol{padding-left:20px;margin:0 0 12px}
 #rules li{margin-bottom:6px}
 #rules p{color:var(--muted);font-size:14px;margin:0 0 12px}
+#claimbar{margin-bottom:10px;padding:10px;border-radius:12px;background:rgb(255 255 255/.06);box-shadow:0 0 0 1.5px #fff,0 0 16px rgb(255 255 255/.35)}
+#claimmsg{margin:0 0 8px;font-weight:700}
+.mini.cand .g{box-shadow:0 0 0 2px #fff,0 0 14px #fff}
 #room{flex-basis:100%;margin:0;font-size:13px;color:var(--epoxy)}
 #menu{position:fixed;inset:0;z-index:4;display:grid;place-items:center;padding:16px;background:rgb(4 6 10/.55)}
 #menu .panel{width:100%;max-width:400px;padding:22px 20px;text-align:center}
@@ -79,6 +82,7 @@ button:disabled{opacity:.4}
     <div id="arbar" hidden>
       <button id="tl">◀ Turn</button><button id="tu">Tip ▲</button><button id="td">Tip ▼</button><button id="tr">Turn ▶</button><button id="exit" class="pri">Exit AR</button>
     </div>
+    <div id="claimbar" hidden><p id="claimmsg"></p><div class="row" id="claimbtns"></div></div>
     <div id="score"></div>
     <div id="minis"></div>
     <div class="row">
@@ -124,7 +128,7 @@ button:disabled{opacity:.4}
       <li>On your turn, drop your chip on any open tile on any face.</li>
       <li>You can stack on top of any tile, even your opponent's. The top chip owns the tile. A tile locks at seven chips.</li>
       <li>Three in a row on a face locks that face for you. No more moves there.</li>
-      <li>Lines don't wrap around edges.</li>
+      <li>Lines wrap around edges. Three in a row across two faces, or the three tiles that meet at a corner, let you claim one of those faces (any that's still open). If more than one is open, you pick.</li>
       <li>When no moves are left, whoever locked the most faces wins.</li>
       <li>Faces tied? First tiebreaker: whoever shows more of their letter on top of tiles across the whole cube. Still tied? Whoever has more locked tiles (seven-high stacks) on top.</li>
     </ol>
@@ -156,7 +160,7 @@ const $=id=>document.getElementById(id);
 let S,mode='2p',hist=[],cpuT=null;
 
 /* ---------- rules engine ---------- */
-const fresh=()=>({faces:NAMES.map(()=>({t:[[],[],[],[],[],[],[],[],[]],own:null,line:null,dead:false})),turn:'X',msg:'X goes first. Tap any tile.',over:false,last:null});
+const fresh=()=>({faces:NAMES.map(()=>({t:[[],[],[],[],[],[],[],[],[]],own:null,line:null,dead:false})),turn:'X',msg:'X goes first. Tap any tile.',over:false,last:null,pending:null});
 const topOf=t=>t.length?t[t.length-1]:null;
 const clone=s=>JSON.parse(JSON.stringify(s));
 const other=p=>p==='X'?'O':'X';
@@ -170,26 +174,56 @@ function verdict(c){
   if(c.lX!==c.lO)return`Faces and tiles tied. ${c.lX>c.lO?'X':'O'} wins on locked tiles, ${Math.max(c.lX,c.lO)}–${Math.min(c.lX,c.lO)}.`;
   return`Dead even: faces ${c.X}–${c.O}, tiles ${c.tX}–${c.tO}, locks ${c.lX}–${c.lO}. It's a tie.`;
 }
+/* lines that wrap around edges and the three tiles at each corner */
+const FRAMES=[[[1,0,0],[0,1,0],[0,0,1]],[[0,0,-1],[0,1,0],[1,0,0]],[[-1,0,0],[0,1,0],[0,0,-1]],[[0,0,1],[0,1,0],[-1,0,0]],[[1,0,0],[0,0,-1],[0,1,0]],[[1,0,0],[0,0,1],[0,-1,0]]]; // u (right), v (up), n (out) per face
+const STK=[];for(let f=0;f<6;f++)for(let i=0;i<9;i++){const[u,v,n]=FRAMES[f],c=i%3-1,r=1-Math.floor(i/3);STK.push({id:f*9+i,f,n,pos:[0,1,2].map(k=>n[k]+c*u[k]+r*v[k])})}
+const XL=[];
+for(let a=0;a<3;a++)for(let sl=-1;sl<=1;sl++){
+  const[b,c]=[0,1,2].filter(k=>k!==a);
+  const ring=STK.filter(t=>t.pos[a]===sl&&t.n[a]===0).sort((p,q)=>Math.atan2(p.pos[c]+p.n[c]/2,p.pos[b]+p.n[b]/2)-Math.atan2(q.pos[c]+q.n[c]/2,q.pos[b]+q.n[b]/2));
+  for(let k=0;k<ring.length;k++){const w=[0,1,2].map(d=>ring[(k+d)%ring.length]),fs=[...new Set(w.map(t=>t.f))];if(fs.length>1)XL.push({tiles:w.map(t=>t.id),faces:fs,kind:'wrap'})}
+}
+for(const x of[-1,1])for(const y of[-1,1])for(const z of[-1,1]){const w=STK.filter(t=>t.pos[0]===x&&t.pos[1]===y&&t.pos[2]===z);XL.push({tiles:w.map(t=>t.id),faces:w.map(t=>t.f),kind:'corner'})}
+const BY_TILE=Array.from({length:54},()=>[]);XL.forEach((L,k)=>L.tiles.forEach(id=>BY_TILE[id].push(k)));
+const topAt=(s,id)=>topOf(s.faces[Math.floor(id/9)].t[id%9]);
+const candidates=(s,fs)=>fs.filter(g=>open(s.faces[g]));
 function apply(s,f,i){
-  const F=s.faces[f],p=s.turn;
+  const F=s.faces[f],p=s.turn,prev=topOf(F.t[i]);
   F.t[i].push(p);s.last=[f,i];
   const L=lineFor(F,p);
-  let msg=`${p} played ${NAMES[f]}${F.t[i].length>1?' (stacked to '+F.t[i].length+')':''}.`;
-  if(L){F.own=p;F.line=L;msg=`${p} locked the ${NAMES[f]} face!`}
-  else if(F.t.every(t=>t.length>=MAX)){F.dead=true;msg=`${NAMES[f]} is full with no line. Nobody gets it.`}
-  s.turn=other(p);
-  if(!moves(s).length){
-    s.over=true;msg='Game over. '+verdict(count(s));
-  }
-  s.msg=msg;
+  s.msg=`${p} played ${NAMES[f]}${F.t[i].length>1?' (stacked to '+F.t[i].length+')':''}.`;
+  if(L){F.own=p;F.line=L;s.msg=`${p} locked the ${NAMES[f]} face!`}
+  else if(F.t.every(t=>t.length>=MAX)){F.dead=true;s.msg=`${NAMES[f]} is full with no line. Nobody gets it.`}
+  const q=[];
+  if(prev!==p)for(const k of BY_TILE[f*9+i]){const X=XL[k];if(X.tiles.every(id=>topAt(s,id)===p))q.push({faces:X.faces.slice(),tiles:X.tiles.slice(),kind:X.kind})}
+  s.pending=q.length?{p,q}:null;
+  settle(s);
 }
-function threats(s,p){let n=0;for(const[g,j]of moves(s)){const F=s.faces[g];F.t[j].push(p);if(lineFor(F,p))n++;F.t[j].pop()}return n}
+function settle(s){
+  const P=s.pending;
+  while(P&&P.q.length){const c=candidates(s,P.q[0].faces);if(c.length>=2)return;const it=P.q.shift();if(c.length===1)claim(s,c[0],P.p,it)}
+  s.pending=null;
+  s.turn=other(s.turn);
+  if(!moves(s).length){s.over=true;s.msg+=' Game over. '+verdict(count(s))}
+}
+function claim(s,g,p,it){const F=s.faces[g];F.own=p;F.line=null;F.via=it.kind;s.msg+=` ${p} claimed the ${NAMES[g]} face with a ${it.kind==='corner'?'corner':'wrap-around'} line!`}
+function choose(s,g){const P=s.pending;if(!P)return false;if(!candidates(s,P.q[0].faces).includes(g))return false;claim(s,g,P.p,P.q.shift());settle(s);return true}
+function bestClaim(s,c,me){const op=other(me);let best=c[0],bs=-1;for(const g of c){const sc=s.faces[g].t.filter(t=>topOf(t)===op).length*2+threatsOn(s,g,op)*6+Math.random();if(sc>bs){bs=sc;best=g}}return best}
+function resolveAuto(s,me){while(s.pending&&s.pending.p===me)choose(s,bestClaim(s,candidates(s,s.pending.q[0].faces),me))}
+function gainsAt(s,f,i,p){
+  const F=s.faces[f],t=F.t[i];if(topOf(t)===p)return false;
+  t.push(p);let g=!!lineFor(F,p);
+  if(!g)for(const k of BY_TILE[f*9+i])if(XL[k].tiles.every(id=>topAt(s,id)===p)){g=true;break}
+  t.pop();return g;
+}
+function threats(s,p){let n=0;for(const[g,j]of moves(s))if(gainsAt(s,g,j,p))n++;return n}
+function threatsOn(s,f,p){let n=0;s.faces[f].t.forEach((t,i)=>{if(t.length<MAX&&gainsAt(s,f,i,p))n++});return n}
 function cpuPick(s){
-  const me=s.turn,op=other(me);let best=-1e9,pick=null;
+  const me=s.turn,op=other(me),base=count(s)[me];let best=-1e9,pick=null;
   for(const[f,i]of moves(s)){
-    const n=clone(s);const before=topOf(s.faces[f].t[i]);apply(n,f,i);
+    const n=clone(s);const before=topOf(s.faces[f].t[i]);apply(n,f,i);resolveAuto(n,me);
     let sc=Math.random()*3;
-    if(n.faces[f].own===me)sc+=1000;
+    sc+=(count(n)[me]-base)*1000;
     sc-=threats(n,op)*120;
     sc+=threats(n,me)*15;
     if(before===op)sc+=4;
@@ -295,11 +329,12 @@ function draw3d(){
   faces.forEach(({tiles,chips},f)=>{
     const F=S.faces[f];chips.clear();
     tiles.forEach((m,i)=>{
-      const t=F.t[i],mt=m.material,win=F.own&&F.line.includes(i);
+      const t=F.t[i],mt=m.material,win=!!(F.own&&F.line&&F.line.includes(i)),hl=!!(S.pending&&S.pending.q[0]&&S.pending.q[0].tiles.includes(f*9+i));
       mt.color.setHex(0xffffff);mt.emissive.setHex(EPOXY_HEX);mt.emissiveIntensity=1.5;
       if(F.dead){mt.color.setHex(0x5a5a5a);mt.emissive.setHex(0x1d3c55);mt.emissiveIntensity=.6}
       else if(F.own){mt.emissive.setHex(NEON[F.own]);mt.emissiveIntensity=win?2.8:1.7;if(win)mt.color.setHex(F.own==='X'?0xc9d6ff:0xffd9b8)}
       else if(t.length>=MAX)mt.color.setHex(0xb39c86);
+      if(hl){mt.emissive.setHex(0xffffff);mt.emissiveIntensity=3.2}
       pickables.push(m);
       t.forEach((p,k)=>{
         const ch=new THREE.Mesh(chipGeo,chipMats[p]);
@@ -312,7 +347,7 @@ function draw3d(){
         }
       });
     });
-    if(F.own){
+    if(F.own&&F.line){
       const a=tiles[F.line[0]].position,c=tiles[F.line[2]].position,bar=new THREE.Mesh(lineGeo,neonBasic[F.own]);
       bar.position.set((a.x+c.x)/2,(a.y+c.y)/2,.06+MAX*.034);bar.rotation.z=Math.atan2(c.y-a.y,c.x-a.x);bar.scale.x=Math.hypot(c.x-a.x,c.y-a.y)+.22;chips.add(bar);
     }
@@ -329,6 +364,8 @@ function spinTo(f){
   if(f<4){tYaw=nearest(-f*Math.PI/2,tYaw);tPitch=0}
   else{tYaw=nearest(0,tYaw);tPitch=f===4?Math.PI/2:-Math.PI/2}
 }
+function spinToDir(d){const h=Math.hypot(d[0],d[2]);if(h<1e-6&&Math.abs(d[1])<1e-6)return;tYaw=nearest(-Math.atan2(d[0],d[2]),tYaw);tPitch=clampP(Math.atan2(d[1],h)+.35)}
+let lastPend='';
 function fit(){
   const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;
   const top=document.querySelector('header').getBoundingClientRect().bottom,bot=$('bottom').getBoundingClientRect().top;
@@ -373,6 +410,7 @@ function pick(){
 let net=null;
 function play(f,i,by){
   if(S.over)return say('Game over. Start a new game.');
+  if(S.pending)return say(`${S.pending.p} must pick a face to claim first.`);
   if(mode==='cpu'&&S.turn==='O'&&by!=='cpu')return;
   if(mode==='online'&&by!=='remote'){
     if(!net||!net.open)return say('Waiting for the other player to connect.');
@@ -384,9 +422,18 @@ function play(f,i,by){
   if(F.t[i].length>=MAX)return say(`That tile is locked at ${MAX} chips.`);
   if(mode==='online'&&!net.host){net.conn.send({t:'move',f,i});return}
   hist.push(clone(S));if(hist.length>200)hist.shift();
-  apply(S,f,i);render();
+  apply(S,f,i);
+  if(mode==='cpu'&&S.pending&&S.pending.p==='O')resolveAuto(S,'O');
+  render();
   if(mode==='online')sendState();
-  if(mode==='cpu'&&S.turn==='O'&&!S.over){clearTimeout(cpuT);cpuT=setTimeout(()=>{const m=cpuPick(S);if(m)play(m[0],m[1],'cpu')},550)}
+  scheduleCpu();
+}
+function scheduleCpu(){if(mode==='cpu'&&S.turn==='O'&&!S.over&&!S.pending){clearTimeout(cpuT);cpuT=setTimeout(()=>{const m=cpuPick(S);if(m)play(m[0],m[1],'cpu')},550)}}
+function myClaim(){const P=S.pending;if(!P)return false;if(mode==='online')return!!net&&P.p===net.role;return!(mode==='cpu'&&P.p==='O')}
+function pickClaim(g){
+  if(!myClaim())return;
+  if(mode==='online'&&!net.host){if(net.open)net.conn.send({t:'claim',f:g});return}
+  if(choose(S,g)){render();if(mode==='online')sendState();scheduleCpu()}
 }
 function say(t){$('msg').textContent=t}
 function render(){
@@ -395,6 +442,7 @@ function render(){
   let lbl='to move';
   if(S.over)lbl='game over';
   else if(mode==='cpu'&&S.turn==='O')lbl='CPU thinking…';
+  else if(S.pending)lbl=myClaim()?'claim a face':'is claiming a face';
   else if(mode==='online'&&net)lbl=S.turn===net.role?'your move':'their move';
   $('tlabel').textContent=lbl;
   say(S.msg);
@@ -403,6 +451,12 @@ function render(){
   const c=count(S);
   $('score').innerHTML=`<span><i class="chip cx">X</i>${c.X} face${c.X===1?'':'s'}</span><span><i class="chip co">O</i>${c.O} face${c.O===1?'':'s'}</span><span>${c.open} open</span><small>Tiles ${c.tX}–${c.tO} · Locks ${c.lX}–${c.lO}</small>`;
   $('minis').innerHTML=S.faces.map((F,f)=>`<button class="mini ${F.own?'lock'+F.own:''} ${F.dead?'dead':''}" data-f="${f}" aria-label="Turn to ${NAMES[f]}"><span class="g">${F.t.map(t=>`<i class="${topOf(t)||''}">${t.length>1?t.length:''}</i>`).join('')}</span>${NAMES[f]}</button>`).join('');
+  const pk=S.pending&&S.pending.q[0]?S.pending.q[0].tiles.join():'';
+  if(pk&&pk!==lastPend){const d=[0,0,0];for(const id of S.pending.q[0].tiles)STK[id].n.forEach((v,k)=>d[k]+=v);spinToDir(d)}
+  lastPend=pk;
+  const mine=myClaim();$('claimbar').hidden=!mine;
+  if(mine){const it=S.pending.q[0];$('claimmsg').textContent=`${S.pending.p}, you made a ${it.kind==='corner'?'corner':'wrap-around'} line. Pick a face to claim:`;$('claimbtns').innerHTML=candidates(S,it.faces).map(g=>`<button class="pri" data-f="${g}">${NAMES[g]}</button>`).join('')}
+  if(S.pending&&S.pending.q[0]){const cs=candidates(S,S.pending.q[0].faces);document.querySelectorAll('.mini').forEach(b=>b.classList.toggle('cand',cs.includes(+b.dataset.f)))}
   $('undo').disabled=!hist.length||mode==='online';
   if(mode!=='online')try{localStorage.setItem('dttt-cube',JSON.stringify({S,mode}))}catch(e){}
 }
@@ -421,6 +475,7 @@ $('undo').onclick=()=>{
   render();
 };
 $('new').onclick=newGame;
+$('claimbtns').addEventListener('click',e=>{const b=e.target.closest('button[data-f]');if(b)pickClaim(+b.dataset.f)});
 $('help').onclick=()=>{$('rules').hidden=false;$('close').focus()};
 $('close').onclick=()=>{$('rules').hidden=true};
 
@@ -469,11 +524,16 @@ function cleanState(x){
     const t=F.t.map(st=>Array.isArray(st)&&st.length<=MAX&&st.every(P)?st.slice():null);
     if(t.includes(null))return null;
     const line=Array.isArray(F.line)&&F.line.length===3&&F.line.every(v=>I(v,9))?F.line.slice():null;
-    const own=P(F.own)&&line?F.own:null;
-    faces.push({t,own,line:own?line:null,dead:F.dead===true});
+    const via=F.via==='wrap'||F.via==='corner'?F.via:undefined;
+    faces.push({t,own:P(F.own)?F.own:null,line:P(F.own)?line:null,dead:F.dead===true,via});
   }
   const last=Array.isArray(x.last)&&I(x.last[0],6)&&I(x.last[1],9)?[x.last[0],x.last[1]]:null;
-  return{faces,turn:x.turn,msg:String(x.msg||'').slice(0,200),over:x.over===true,last};
+  let pending=null;
+  if(x.pending&&P(x.pending.p)&&Array.isArray(x.pending.q)){
+    const q=x.pending.q.filter(it=>it&&Array.isArray(it.faces)&&it.faces.every(v=>I(v,6))&&Array.isArray(it.tiles)&&it.tiles.length===3&&it.tiles.every(v=>I(v,54))).map(it=>({faces:it.faces.slice(0,3),tiles:it.tiles.slice(),kind:it.kind==='corner'?'corner':'wrap'}));
+    if(q.length)pending={p:x.pending.p,q};
+  }
+  return{faces,turn:x.turn,msg:String(x.msg||'').slice(0,400),over:x.over===true,last,pending};
 }
 function wire(conn){
   net.conn=conn;
@@ -483,6 +543,7 @@ function wire(conn){
     if(d.t==='state'&&!net.host){const c=cleanState(d.S);if(c&&(d.you==='X'||d.you==='O')){S=c;net.role=d.you;hist=[];mode='online';if(menuOpen)closeMenu();render()}}
     else if(d.t==='move'&&net.host){if(S.turn===other(net.role)&&Number.isInteger(d.f)&&Number.isInteger(d.i)&&d.f>=0&&d.f<6&&d.i>=0&&d.i<9)play(d.f,d.i,'remote')}
     else if(d.t==='new'&&net.host){newGame()}
+    else if(d.t==='claim'&&net.host){if(S.pending&&S.pending.p===other(net.role)&&Number.isInteger(d.f)&&choose(S,d.f)){render();sendState()}}
     else if(d.t==='full'){merr('That room already has two players.')}
   });
   conn.on('close',()=>{if(!net||net.conn!==conn)return;net.open=false;if(mode==='online'){S.msg='The other player left. Open the menu to start a new game.';render()}});
@@ -578,7 +639,7 @@ function start(d){
 }
 window.claude?.hot?.snapshot?.(()=>mode==='online'?{}:{S,mode});
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
-window.__t={fresh,apply,moves,count,cpuPick,lineFor,clone,play,get S(){return S}};
+window.__t={fresh,apply,moves,count,cpuPick,lineFor,clone,play,choose,XL,STK,pickClaim,get S(){return S},set S(v){S=v;render()},geo(){spin.rotation.set(0,0,0);spin.updateMatrixWorld(true);let e=0;const v=new THREE.Vector3();for(const t of STK){faces[t.f].tiles[t.id%9].getWorldPosition(v);anchor.worldToLocal(v);const w=[v.x*3,v.y*3,v.z*3],q=t.pos.map((p,k)=>p+t.n[k]*.5);e=Math.max(e,...w.map((x,k)=>Math.abs(x-q[k])))}return e}};
 if('serviceWorker' in navigator&&location.hostname.endsWith('github.io'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
