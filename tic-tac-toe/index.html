@@ -32,6 +32,7 @@ h1{font-size:clamp(20px,5vw,30px);line-height:1.05;font-weight:800;margin:0;text
 .mini .g{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:2px;padding:3px;border-radius:7px;background:#1b130c;box-shadow:0 0 0 1.5px var(--epoxy),0 0 8px rgb(214 220 228/.4);aspect-ratio:1}
 .mini .g i{border-radius:2px;background:var(--soft);display:grid;place-items:center;font-style:normal;font-size:9px;font-weight:800;color:#fff}
 .mini .g i.X{background:var(--x)}.mini .g i.O{background:var(--o)}
+.mini .g i.u{opacity:.45}
 .mini.lockX .g{background:var(--x);box-shadow:0 0 0 1.5px var(--x),0 0 12px var(--x)}.mini.lockO .g{background:var(--o);box-shadow:0 0 0 1.5px var(--o),0 0 12px var(--o)}
 .mini.dead .g{opacity:.45}
 .row{display:flex;gap:8px;flex-wrap:wrap}
@@ -170,7 +171,7 @@ button:disabled{opacity:.4}
       <li>You can stack on top of any tile, even your opponent's. The top chip owns the tile. A tile locks at three chips.</li>
       <li>Three in a row on a face locks that face for you. No more moves there.</li>
       <li>Lines wrap around edges. Three in a row across two faces, or the three tiles that meet at a corner, let you claim one of those faces (any that's still open). If more than one is open, you pick.</li>
-      <li>Each piece only counts toward one locked side. Pieces in a line that already locked or claimed a face can't be reused for another line, unless they get covered and retaken.</li>
+      <li>Each piece only counts toward one locked side. Pieces in a line that already locked or claimed a face go dim and can't be reused, even if you stack on them. They only count again if your opponent covers them and you take the spot back.</li>
       <li>When no moves are left, whoever locked the most faces wins.</li>
       <li>Faces tied? First tiebreaker: whoever shows more of their letter on top of tiles across the whole cube. Still tied? Whoever has more locked tiles (three-high stacks) on top.</li>
     </ol>
@@ -1700,9 +1701,10 @@ const topOf=t=>t.length?t[t.length-1]:null;
 const clone=s=>JSON.parse(JSON.stringify(s));
 const other=p=>p==='X'?'O':'X';
 // a piece that already helped lock or claim a face can't count toward another line (until it's covered)
+const topAt=(s,id)=>topOf(s.faces[Math.floor(id/9)].t[id%9]);
 const lenAt=(s,id)=>s.faces[Math.floor(id/9)].t[id%9].length;
-const spentAt=(s,id)=>!!(s&&s.spent&&s.spent[id]===lenAt(s,id));
-function spend(s,ids){if(!s.spent)s.spent={};for(const id of ids)s.spent[id]=lenAt(s,id)}
+const spentAt=(s,id)=>!!(s&&s.spent&&s.spent[id]&&s.spent[id]===topAt(s,id));
+function spend(s,ids){if(!s.spent)s.spent={};for(const id of ids)s.spent[id]=topAt(s,id)}
 const lineFor=(F,p,s,f)=>LINES.find(L=>L.every(i=>topOf(F.t[i])===p&&!(s&&spentAt(s,f*9+i))))||null;
 const open=F=>!F.own&&!F.dead;
 const moves=s=>{const m=[];s.faces.forEach((F,f)=>{if(open(F))F.t.forEach((t,i)=>{if(t.length<MAX)m.push([f,i])})});return m};
@@ -1724,17 +1726,19 @@ for(let a=0;a<3;a++)for(let sl=-1;sl<=1;sl++){
 }
 for(const x of[-1,1])for(const y of[-1,1])for(const z of[-1,1]){const w=STK.filter(t=>t.pos[0]===x&&t.pos[1]===y&&t.pos[2]===z);XL.push({tiles:w.map(t=>t.id),faces:w.map(t=>t.f),kind:'corner'})}
 const BY_TILE=Array.from({length:54},()=>[]);XL.forEach((L,k)=>L.tiles.forEach(id=>BY_TILE[id].push(k)));
-const topAt=(s,id)=>topOf(s.faces[Math.floor(id/9)].t[id%9]);
 const candidates=(s,fs)=>fs.filter(g=>open(s.faces[g]));
 function apply(s,f,i){
-  const F=s.faces[f],p=s.turn,prev=topOf(F.t[i]);
+  const F=s.faces[f],p=s.turn,prev=topOf(F.t[i]),id0=f*9+i;
+  if(s.spent&&s.spent[id0]&&s.spent[id0]!==p)delete s.spent[id0];
   F.t[i].push(p);s.last=[f,i];
   const L=lineFor(F,p,s,f);
   s.msg=`${p} played ${NAMES[f]}${F.t[i].length>1?' (stacked to '+F.t[i].length+')':''}.`;
   if(L){F.own=p;F.line=L;spend(s,L.map(j=>f*9+j));s.msg=`${p} locked the ${NAMES[f]} face!`}
   else if(F.t.every(t=>t.length>=MAX)){F.dead=true;s.msg=`${NAMES[f]} is full with no line. Nobody gets it.`}
   const q=[];
-  if(prev!==p)for(const k of BY_TILE[f*9+i]){const X=XL[k];if(X.tiles.every(id=>topAt(s,id)===p&&!spentAt(s,id)))q.push({faces:X.faces.slice(),tiles:X.tiles.slice(),kind:X.kind})}
+  let reused=!L&&!!LINES.find(Ln=>Ln.includes(i)&&Ln.every(j=>topOf(F.t[j])===p));
+  for(const k of BY_TILE[f*9+i]){const X=XL[k];if(!X.tiles.every(id=>topAt(s,id)===p))continue;if(X.tiles.some(id=>spentAt(s,id))){reused=true;continue}if(prev!==p)q.push({faces:X.faces.slice(),tiles:X.tiles.slice(),kind:X.kind})}
+  if(reused&&!L&&!q.length)s.msg+=' That line reuses pieces that already locked a side, so it doesn\'t count.';
   s.pending=q.length?{p,q}:null;
   settle(s);
 }
@@ -1906,6 +1910,7 @@ const lineGeo=new THREE.BoxGeometry(1,.012,.01);
 const woodTop=woodMat(chipWood,{emissiveIntensity:0,clearcoat:.5,bumpScale:.2,envMapIntensity:.18});
 const chipMats={},neonBasic={};
 for(const p of['X','O']){
+  neonBasic[p+'u']=new THREE.MeshBasicMaterial({color:new THREE.Color(NEON[p]).multiplyScalar(.38),toneMapped:false});
   chipMats[p]=woodTop;chipMats[p+'in']=new THREE.MeshBasicMaterial({color:new THREE.Color(NEON[p]).multiplyScalar(1.1),toneMapped:false});
   neonBasic[p]=new THREE.MeshBasicMaterial({color:new THREE.Color(NEON[p]).multiplyScalar(1.05),toneMapped:false});
 }
@@ -1961,9 +1966,10 @@ function draw3d(){
         const inl=new THREE.Mesh(inlayGeo,chipMats[p+'in']);inl.position.set(m.position.x,m.position.y,base+SEAM/2);inl.userData={f,i};chips.add(inl);chips.add(ch);pickables.push(ch,inl);
         if(k===t.length-1){
           const z=.0028+(k+1)*CH+.004,before=chips.children.length-2;
-          if(p==='X')[1,-1].forEach(s=>{const b=new THREE.Mesh(barGeo,neonBasic.X);b.position.set(ch.position.x,ch.position.y,z);b.rotation.z=s*Math.PI/4;chips.add(b)});
-          else{const o=new THREE.Mesh(ringGeo,neonBasic.O);o.position.set(ch.position.x,ch.position.y,z);chips.add(o)}
-          const hs=new THREE.Sprite(haloMat[p]);hs.scale.setScalar(.34);hs.position.set(ch.position.x,ch.position.y,z+.01);chips.add(hs);
+          const used=spentAt(S,f*9+i),sm=used?neonBasic[p+'u']:neonBasic[p];
+          if(p==='X')[1,-1].forEach(s=>{const b=new THREE.Mesh(barGeo,sm);b.position.set(ch.position.x,ch.position.y,z);b.rotation.z=s*Math.PI/4;chips.add(b)});
+          else{const o=new THREE.Mesh(ringGeo,sm);o.position.set(ch.position.x,ch.position.y,z);chips.add(o)}
+          if(!used){const hs=new THREE.Sprite(haloMat[p]);hs.scale.setScalar(.34);hs.position.set(ch.position.x,ch.position.y,z+.01);chips.add(hs)}
           if(isNew&&S.last[0]===f&&S.last[1]===i)anim={objs:chips.children.slice(before).map(o=>[o,o.position.z]),t0:performance.now()};
         }
       });
@@ -2072,7 +2078,7 @@ function render(){
   if(mode==='online'&&net)$('room').textContent=`Online · room ${net.code} · you are ${net.role}${net.open?'':' · disconnected'}`;
   const c=count(S);
   $('score').innerHTML=`<span><i class="chip cx">X</i>${c.X} face${c.X===1?'':'s'}</span><span><i class="chip co">O</i>${c.O} face${c.O===1?'':'s'}</span><span>${c.open} open</span><small>Tiles ${c.tX}–${c.tO} · Locks ${c.lX}–${c.lO}</small>`;
-  $('minis').innerHTML=S.faces.map((F,f)=>`<button class="mini ${F.own?'lock'+F.own:''} ${F.dead?'dead':''}" data-f="${f}" aria-label="Turn to ${NAMES[f]}"><span class="g">${F.t.map(t=>`<i class="${topOf(t)||''}">${t.length>1?t.length:''}</i>`).join('')}</span>${NAMES[f]}</button>`).join('');
+  $('minis').innerHTML=S.faces.map((F,f)=>`<button class="mini ${F.own?'lock'+F.own:''} ${F.dead?'dead':''}" data-f="${f}" aria-label="Turn to ${NAMES[f]}"><span class="g">${F.t.map((t,j)=>`<i class="${topOf(t)||''}${spentAt(S,f*9+j)?' u':''}">${t.length>1?t.length:''}</i>`).join('')}</span>${NAMES[f]}</button>`).join('');
   const pk=S.pending&&S.pending.q[0]?S.pending.q[0].tiles.join():'';
   if(pk&&pk!==lastPend){const d=[0,0,0];for(const id of S.pending.q[0].tiles)STK[id].n.forEach((v,k)=>d[k]+=v);spinToDir(d)}
   lastPend=pk;
@@ -2231,7 +2237,7 @@ function cleanState(x){
     const q=x.pending.q.filter(it=>it&&Array.isArray(it.faces)&&it.faces.every(v=>I(v,6))&&Array.isArray(it.tiles)&&it.tiles.length===3&&it.tiles.every(v=>I(v,54))).map(it=>({faces:it.faces.slice(0,3),tiles:it.tiles.slice(),kind:it.kind==='corner'?'corner':'wrap'}));
     if(q.length)pending={p:x.pending.p,q};
   }
-  const spent={};if(x.spent&&typeof x.spent==='object')for(const k of Object.keys(x.spent)){const id=+k,v=x.spent[k];if(I(id,54)&&Number.isInteger(v)&&v>=1&&v<=MAX)spent[id]=v}
+  const spent={};if(x.spent&&typeof x.spent==='object')for(const k of Object.keys(x.spent)){const id=+k,v=x.spent[k];if(I(id,54)&&P(v))spent[id]=v}
   return{faces,turn:x.turn,msg:String(x.msg||'').slice(0,400),over:x.over===true,last,pending,spent};
 }
 function wire(conn){
@@ -2339,6 +2345,7 @@ function start(d){
   let saved=d&&d.S?d:null;
   if(!saved){try{saved=JSON.parse(localStorage.getItem('dttt-cube')||'null')}catch(e){}}
   S=saved&&saved.S&&saved.S.faces&&saved.S.faces.length===6?saved.S:fresh();
+  if(S.spent)for(const k of Object.keys(S.spent))if(S.spent[k]!=='X'&&S.spent[k]!=='O')delete S.spent[k];
   mode=saved&&saved.mode==='cpu'?'cpu':'2p';
   animKey=lastKey(S);ownKey=ownsOf(S);render();fit();runSplash(openMenu);hudRO.observe(document.querySelector('header'));hudRO.observe($('bottom'));hudRO.observe($('tut'));
 }
